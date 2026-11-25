@@ -63,7 +63,8 @@
     "watch": "node scripts/watch-github.js",
     "normalize": "node scripts/normalize-ticket.js",
     "complete": "node scripts/complete-ticket.js",
-    "hotfix": "node scripts/hotfix.js"
+    "hotfix": "node scripts/hotfix.js",
+    "power": "node scripts/power.js"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

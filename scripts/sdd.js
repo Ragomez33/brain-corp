@@ -24,6 +24,7 @@ function parseArgs(argv) {
     force: false,
     mode: 'checkpoint',
     complete: null,
+    superpowers: [],
     write: true,
     json: false,
     help: false
@@ -46,6 +47,7 @@ function parseArgs(argv) {
     else if (current === '--force') args.force = true
     else if (current === '--mode') args.mode = next()
     else if (current === '--complete') args.complete = next()
+    else if (current === '--superpower') args.superpowers.push(next())
     else if (current === '--no-write') args.write = false
     else if (current === '--json') args.json = true
     else if (current === '--help' || current === '-h') args.help = true
@@ -148,6 +150,10 @@ function printResult(command, result, args) {
       return
     }
 
+    if (result.tdd) {
+      console.log(t('sdd.tddPassed', { command: result.tdd.command }))
+    }
+
     if (result.completedTask) {
       console.log(t('sdd.taskCompleted', { task: result.completedTask }))
     }
@@ -223,7 +229,8 @@ function main() {
       ticketId: args.ticketId,
       repoId: args.repoId,
       mode: args.mode,
-      taskId: args.complete
+      taskId: args.complete,
+      superpowers: args.superpowers
     })
     if (args.mode === 'batch') {
       updateActive(result.ctx.repoDir, { phase: 'implement', mode: 'batch' })

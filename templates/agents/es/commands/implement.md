@@ -25,6 +25,7 @@ Actúa como el **Arquitecto Analista Principal de brain-corp** ejecutando la imp
    - Aplica los cambios en el repositorio destino con `workdir`/`cwd` (nunca `cd`).
    - Verifica la tarea (pruebas o inspección).
    - Marca la tarea: `brain implement TICK-XXX --complete TXXX`.
+   - Con el superpoder TDD activo (`brain power add strict-tdd` o `superpowers.tdd: true` en `.brain/config.json`), escribe primero el test que falla y marca con `brain implement TICK-XXX --complete TXXX --superpower tdd`. El motor ejecuta el `testCommand` del repositorio en `config/system-map.json` y se niega a marcar la tarea si falla.
    - Notifica qué se hizo, el resultado de la verificación y solicita confirmación antes de la siguiente.
 5. **Modo batch:**
    - Ejecuta todas las tareas pendientes en orden de dependencia.

@@ -30,3 +30,7 @@ out/
 # Agentes locales generados por el CLI (fuente canónica: templates/agents/)
 .agents/
 .opencode/
+
+# Los packs distribuibles incluyen assets .opencode/ que deben versionarse y publicarse.
+!templates/powers/**/.opencode/
+!templates/powers/**/.opencode/**

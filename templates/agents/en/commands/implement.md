@@ -25,6 +25,7 @@ Act as the **Principal Analyst Architect of brain-corp** executing the implement
    - Apply changes in the target repository with `workdir`/`cwd` (never `cd`).
    - Verify the task (tests or inspection).
    - Mark the task: `brain implement TICK-XXX --complete TXXX`.
+   - With the TDD superpower enabled (`brain power add strict-tdd` or `.brain/config.json` `superpowers.tdd: true`), write the failing test first and mark with `brain implement TICK-XXX --complete TXXX --superpower tdd`. The engine runs the repository `testCommand` from `config/system-map.json` and refuses to mark the task when it fails.
    - Report what was done, the verification result and request confirmation before the next.
 5. **Batch mode:**
    - Run all pending tasks in dependency order.

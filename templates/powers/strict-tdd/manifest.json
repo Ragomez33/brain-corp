@@ -1,0 +1,10 @@
+{
+  "name": "strict-tdd",
+  "version": "1.0.0",
+  "description": "Forces red-green-refactor discipline in /implement using the optional testCommand declared per repository.",
+  "config": {
+    "superpowers": {
+      "tdd": true
+    }
+  }
+}

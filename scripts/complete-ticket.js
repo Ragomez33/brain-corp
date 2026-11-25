@@ -13,6 +13,8 @@ const {
 } = require('./lib/tickets')
 const { getRegisteredRepositories, readSystemMap } = require('./lib/system-map')
 const { getDeliveryConfig, loadAllPacks } = require('./lib/validation')
+const { gateSummary, reportGate, runContractGate } = require('./lib/contract-gate')
+const { resolveBaseBranch } = require('./lib/git-base')
 const { t } = require('./lib/i18n')
 
 function deliveryHeaders() {
@@ -58,7 +60,16 @@ function runGh(args) {
 }
 
 function parseArgs(argv) {
-  const args = { id: null, pr: null, repo: null, json: false, skipClose: false, dryRun: false }
+  const args = {
+    id: null,
+    pr: null,
+    repo: null,
+    base: null,
+    json: false,
+    skipClose: false,
+    dryRun: false,
+    noGate: false
+  }
   const positionals = []
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -73,9 +84,11 @@ function parseArgs(argv) {
     if (current === '--id') args.id = next()
     else if (current === '--pr') args.pr = next()
     else if (current === '--repo') args.repo = next()
+    else if (current === '--base') args.base = next()
     else if (current === '--json') args.json = true
     else if (current === '--skip-close') args.skipClose = true
     else if (current === '--dry-run') args.dryRun = true
+    else if (current === '--no-gate') args.noGate = true
     else if (current.startsWith('--')) fail(t('complete.unknownArg', { arg: current }))
     else positionals.push(current)
   }
@@ -96,6 +109,22 @@ function normalizePrReference(value) {
   if (/^https?:\/\//i.test(ref)) return ref
   if (/^#?\d+$/.test(ref)) return `#${ref.replace(/^#/, '')}`
   return ref
+}
+
+function resolveTargetRepository(rootDir, domain) {
+  const id = String(domain || '').trim().toLowerCase()
+  if (!id || id === 'shared') return null
+
+  const repositories = getRegisteredRepositories(readSystemMap(rootDir))
+
+  return (
+    repositories.find(repository => {
+      return (
+        String(repository.id || '').toLowerCase() === id ||
+        String(repository.name || '').toLowerCase() === id
+      )
+    }) || null
+  )
 }
 
 function findTicket(ticketId) {
@@ -239,6 +268,22 @@ function main() {
   const prRef = normalizePrReference(args.pr)
   const completedAt = new Date().toISOString()
   const issueNumber = inferIssueNumber(ticket.filePath, ticket.data)
+  const targetDomain = String(ticket.data.target_domain || '')
+  const targetRepository = resolveTargetRepository(ROOT_DIR, targetDomain)
+  const base = resolveBaseBranch({
+    rootDir: ROOT_DIR,
+    repository: targetRepository,
+    explicitBase: args.base
+  })
+
+  const gate = runContractGate({
+    rootDir: ROOT_DIR,
+    repositoryId: targetDomain,
+    base,
+    disabled: args.noGate
+  })
+
+  reportGate(gate, { failOnBlocked: !args.dryRun })
 
   const updatedContent = updateDeliverySection(ticket.content, { prRef, completedAt })
   const updatedRaw = updateFrontmatter(ticket.raw, { status: 'done' })
@@ -275,6 +320,8 @@ function main() {
     close_skipped: closeResult.skipped,
     close_error: closeResult.error || null,
     active_cleared: clearedActive,
+    base,
+    gate: gateSummary(gate),
     dry_run: Boolean(args.dryRun)
   }
 

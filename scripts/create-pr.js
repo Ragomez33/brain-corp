@@ -7,6 +7,8 @@ const { execFileSync } = require('node:child_process')
 const { findTicketsByReference, inferIssueNumber } = require('./lib/tickets')
 const { getRegisteredRepositories, readSystemMap } = require('./lib/system-map')
 const { resolveLanguage } = require('./lib/config')
+const { gateSummary, reportGate, runContractGate } = require('./lib/contract-gate')
+const { resolveBaseBranch } = require('./lib/git-base')
 const { t } = require('./lib/i18n')
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..')
@@ -33,6 +35,7 @@ function parseArgs(argv) {
     lang: null,
     draft: false,
     dryRun: false,
+    noGate: false,
     json: false,
     help: false
   }
@@ -60,6 +63,7 @@ function parseArgs(argv) {
     else if (current === '--lang') args.lang = next()
     else if (current === '--draft') args.draft = true
     else if (current === '--dry-run') args.dryRun = true
+    else if (current === '--no-gate') args.noGate = true
     else if (current === '--json') args.json = true
     else if (current === '--help' || current === '-h') args.help = true
     else if (current.startsWith('-')) fail(t('pr.unknownOption', { option: current }))
@@ -202,6 +206,8 @@ function reportPreflight(preflightResult, { failOnErrors = true } = {}) {
   if (failOnErrors && preflightResult.errors.length > 0) process.exit(1)
 }
 
+
+
 function main() {
   const args = parseArgs(process.argv.slice(2))
 
@@ -218,8 +224,25 @@ function main() {
   const issue = inferIssueNumber(ticket.filePath, ticket.data)
   const ticketTitle = String(ticket.data.title || ticketId)
   const summary = args.summary || ticketTitle
-  const base = args.base || 'main'
+  const base = resolveBaseBranch({
+    rootDir,
+    repository,
+    explicitBase: args.base
+  })
   const specImpact = args.specImpact || 'none'
+
+  const gate = runContractGate({
+    rootDir,
+    repositoryId: repository.id,
+    base,
+    disabled: args.noGate
+  })
+
+  if (args.dryRun) {
+    reportGate(gate, { failOnBlocked: false })
+  } else {
+    reportGate(gate)
+  }
 
   let body
 
@@ -254,6 +277,7 @@ function main() {
       draft: args.draft,
       bodyFile: null,
       dryRun: true,
+      gate: gateSummary(gate),
       warnings: preflightResult.warnings,
       errors: preflightResult.errors
     }
@@ -287,6 +311,7 @@ function main() {
     draft: args.draft,
     bodyFile,
     dryRun: false,
+    gate: gateSummary(gate),
     warnings: preflightResult.warnings
   }
 

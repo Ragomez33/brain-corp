@@ -34,6 +34,7 @@ const MESSAGES = {
     'bin.cmd.normalize': 'Normalize imported tickets.',
     'bin.cmd.complete': 'Close a ticket delivery.',
     'bin.cmd.hotfix': 'Create an emergency ticket.',
+    'bin.cmd.power': 'Install or list optional superpower packs.',
     'bin.cmd.hydrate': 'Clone and hydrate missing sidecars from the topology map.',
 
     'init.agentsHeading': 'Agent CLI engine for this session',
@@ -130,6 +131,7 @@ Options:
   --force            Overwrite the phase file if it exists.
   --mode <mode>      implement: checkpoint (default) | batch.
   --complete <TID>   implement: mark a task as completed.
+  --superpower <id>  implement: enable a superpower (e.g. tdd). Repeatable.
   --no-write         analyze: do not write analysis.md.
   --json             JSON output.
   --help             Show this help.`,
@@ -150,6 +152,7 @@ Options:
     'sdd.noPending': '[sdd] No pending tasks.',
     'sdd.batchPending': '[sdd] Batch: {count} pending task(s).',
     'sdd.taskCompleted': '[sdd] Task {task} marked as completed.',
+    'sdd.tddPassed': '[sdd] TDD gate passed: {command}',
     'sdd.nextTask': '[sdd] Next task: {id}',
     'sdd.completeHint': '[sdd] When done: brain implement {ticket} --complete {id}',
     'sdd.analysisStatus': '[sdd] Analysis {ticket}: {status}',
@@ -171,6 +174,7 @@ Options:
   --root <dir>     Workspace root (defaults to current directory).
   --repo <id>      Limit the audit to a system-map repository.
   --ticket <id>    security-scan: use a specific feature.
+  --base <ref>     contract-guard: diff range against a base ref (base...HEAD).
   --json           Emit the report as JSON.
   --help           Show this help.`,
     'audit.unknown': 'Unknown audit: {name}',
@@ -233,7 +237,7 @@ Usage:
 Options:
   --ticket <id>        Ticket ID (also accepted as the first positional argument).
   --repo <id>          Base repository (required when target_domain is "shared").
-  --base <branch>      Base branch (default: main).
+  --base <branch>      Base branch (default: repository baseBranch, origin/HEAD, or main).
   --title <title>      PR title (default: "<TICK>: <ticket title>").
   --summary <text>     Summary inserted in the PR template.
   --spec-impact <text> Spec impact section (default: none).
@@ -241,11 +245,13 @@ Options:
   --lang <en|es>       Template language (default: workspace language).
   --draft              Create the PR as a draft.
   --dry-run            Print the rendered body and gh command without creating the PR.
+  --no-gate            Skip the automatic contract-guard gate.
   --json               Print the result as JSON.
   --help               Show this help.
 
 The command does not run commit or push. The branch must already exist on the remote.
-Preflight: fails if the current branch equals the base, if the branch or base is not published to origin, or if origin is missing; warns about uncommitted changes.`,
+Preflight: fails if the current branch equals the base, if the branch or base is not published to origin, or if origin is missing; warns about uncommitted changes.
+Contract gate: runs contract-guard against --base and blocks the PR on high-severity findings when the target repository participates in a provider/client relationship.`,
     'pr.missingValue': 'Missing value for {option}',
     'pr.unknownOption': 'Unknown option: {option}',
     'pr.ticketRequired': 'A ticket is required. Usage: brain pr TICK-XXX.',
@@ -264,6 +270,14 @@ Preflight: fails if the current branch equals the base, if the branch or base is
     'pr.preflightNoOrigin': 'Repository {path} has no "origin" remote. Add it and push the branch before opening the PR.',
     'pr.preflightBaseMissing': 'Base branch "{base}" does not exist on origin. Choose an existing base with --base <branch>.',
     'pr.preflightBranchMissing': 'Branch "{branch}" is not published to origin. Push it first with: git push -u origin {branch}',
+
+    'gate.disabled': '[gate] Contract gate disabled with --no-gate.',
+    'gate.skipNoRelationship': '[gate] Contract gate skipped: the repository has no provider/client relationship.',
+    'gate.skipNoBuild': '[gate] Contract gate skipped: audit build not found in dist/. Run "npm run build".',
+    'gate.ok': '[gate] contract-guard OK against {base} ({findings} finding(s)).',
+    'gate.blocked': '[gate] contract-guard blocked with {count} high-severity finding(s) against {base}:',
+    'gate.finding': '  - [{severity}] {repo}{file}: {message}',
+    'gate.hint': '[gate] Resolve the contract change or bypass with --no-gate.',
 
     'complete.missingValue': 'Missing value for {option}',
     'complete.unknownArg': 'Unrecognized argument: {arg}',
@@ -471,6 +485,32 @@ Redeploys prompts, skills, SDD templates, central constitution and engine comman
     'agents.engine': '[sync-agents] Engine: {agent} · workspace: {root}',
     'agents.summary': '[sync-agents] {created} new file(s), {skipped} already existing.',
 
+    'power.help': `brain-corp power
+
+Usage:
+  brain power add <pack> [options]
+  brain power list [options]
+
+Commands:
+  add    Install a superpower pack (copy-if-absent).
+  list   List the available superpower packs.
+
+Options:
+  --root <dir>   Workspace root (defaults to current directory).
+  --overwrite    Overwrite existing files (default: keep user customizations).
+  --json         Print structured output.
+  --help         Show this help.`,
+    'power.unknownCommand': 'Unknown power command: {name}. Use: {commands}.',
+    'power.missingPack': 'Missing pack. Usage: brain power add <pack>.',
+    'power.unknownOption': 'Unknown option: {option}',
+    'power.missingValue': 'Missing value for {option}',
+    'power.missingWorkspace': 'Workspace not found: {root}',
+    'power.listHeader': 'Available superpower packs:',
+    'power.listEmpty': 'No superpower packs are available.',
+    'power.installed': '[power] {name} v{version} installed ({created} new file(s), {skipped} kept).',
+    'power.configUpdated': '[power] Configuration updated: {file}',
+    'power.syncHint': '[power] Run "brain agents:sync" to deploy the read-only subagents (provider-auditor, client-auditor).',
+
   },
   es: {
     'language.prompt': 'Select your preferred language / Selecciona tu idioma',
@@ -505,6 +545,7 @@ Redeploys prompts, skills, SDD templates, central constitution and engine comman
     'bin.cmd.normalize': 'Normalizar tickets importados.',
     'bin.cmd.complete': 'Cerrar la entrega de un ticket.',
     'bin.cmd.hotfix': 'Crear un ticket de emergencia.',
+    'bin.cmd.power': 'Instalar o listar packs opcionales de superpoderes.',
     'bin.cmd.hydrate': 'Clonar e hidratar los sidecars faltantes desde el mapa de topología.',
 
     'init.agentsHeading': 'Motor de agente CLI para esta sesión',
@@ -601,6 +642,7 @@ Opciones:
   --force            Sobrescribe el archivo de la fase si ya existe.
   --mode <modo>      implement: checkpoint (default) | batch.
   --complete <TID>   implement: marca una tarea como completada.
+  --superpower <id>  implement: activa un superpoder (ej. tdd). Repetible.
   --no-write         analyze: no escribe analysis.md.
   --json             Salida JSON.
   --help             Muestra esta ayuda.`,
@@ -621,6 +663,7 @@ Opciones:
     'sdd.noPending': '[sdd] No quedan tareas pendientes.',
     'sdd.batchPending': '[sdd] Batch: {count} tarea(s) pendientes.',
     'sdd.taskCompleted': '[sdd] Tarea {task} marcada como completada.',
+    'sdd.tddPassed': '[sdd] Gate TDD superado: {command}',
     'sdd.nextTask': '[sdd] Siguiente tarea: {id}',
     'sdd.completeHint': '[sdd] Al terminar: brain implement {ticket} --complete {id}',
     'sdd.analysisStatus': '[sdd] Análisis {ticket}: {status}',
@@ -642,6 +685,7 @@ Opciones:
   --root <dir>     Raíz del workspace (por defecto, el directorio actual).
   --repo <id>      Limita la auditoría a un repositorio del system-map.
   --ticket <id>    security-scan: usa una feature concreta.
+  --base <ref>     contract-guard: compara el rango contra una referencia base (base...HEAD).
   --json           Emite el reporte en JSON.
   --help           Muestra esta ayuda.`,
     'audit.unknown': 'Auditoría desconocida: {name}',
@@ -704,7 +748,7 @@ Uso:
 Opciones:
   --ticket <id>        ID del ticket (también se acepta como primer argumento).
   --repo <id>          Repositorio base (obligatorio si target_domain es "shared").
-  --base <branch>      Rama base (por defecto: main).
+  --base <branch>      Rama base (por defecto: baseBranch del repositorio, origin/HEAD o main).
   --title <title>      Título del PR (por defecto: "<TICK>: <título del ticket>").
   --summary <text>     Resumen insertado en la plantilla del PR.
   --spec-impact <text> Sección de impacto en specs (por defecto: none).
@@ -712,11 +756,13 @@ Opciones:
   --lang <en|es>       Idioma de la plantilla (por defecto: idioma del workspace).
   --draft              Crea el PR como borrador.
   --dry-run            Imprime el cuerpo renderizado y el comando gh sin crear el PR.
+  --no-gate            Omite el gate automático de contract-guard.
   --json               Imprime el resultado en JSON.
   --help               Muestra esta ayuda.
 
 El comando no ejecuta commit ni push. La rama debe existir ya en el remoto.
-Preflight: falla si la rama actual es igual a la base, si la rama o la base no están publicadas en origin, o si falta origin; avisa si hay cambios sin commit.`,
+Preflight: falla si la rama actual es igual a la base, si la rama o la base no están publicadas en origin, o si falta origin; avisa si hay cambios sin commit.
+Contract gate: ejecuta contract-guard contra --base y bloquea el PR ante hallazgos de severidad alta cuando el repositorio destino participa en una relación provider/client.`,
     'pr.missingValue': 'Falta el valor para {option}',
     'pr.unknownOption': 'Opción desconocida: {option}',
     'pr.ticketRequired': 'Falta el ticket. Uso: brain pr TICK-XXX.',
@@ -735,6 +781,14 @@ Preflight: falla si la rama actual es igual a la base, si la rama o la base no e
     'pr.preflightNoOrigin': 'El repositorio {path} no tiene remoto "origin". Añádelo y publica la rama antes de abrir el PR.',
     'pr.preflightBaseMissing': 'La rama base "{base}" no existe en origin. Elige una base existente con --base <branch>.',
     'pr.preflightBranchMissing': 'La rama "{branch}" no está publicada en origin. Publícala primero con: git push -u origin {branch}',
+
+    'gate.disabled': '[gate] Contract gate desactivado con --no-gate.',
+    'gate.skipNoRelationship': '[gate] Contract gate omitido: el repositorio no participa en una relación provider/client.',
+    'gate.skipNoBuild': '[gate] Contract gate omitido: no se encontró el build de auditorías en dist/. Ejecuta "npm run build".',
+    'gate.ok': '[gate] contract-guard OK contra {base} ({findings} hallazgo(s)).',
+    'gate.blocked': '[gate] contract-guard bloqueó la operación con {count} hallazgo(s) de severidad alta contra {base}:',
+    'gate.finding': '  - [{severity}] {repo}{file}: {message}',
+    'gate.hint': '[gate] Resuelve el cambio de contrato o continúa con --no-gate.',
 
     'complete.missingValue': 'Falta el valor para {option}',
     'complete.unknownArg': 'Argumento no reconocido: {arg}',
@@ -941,6 +995,32 @@ Re-despliega prompts, skills, plantillas SDD, constitución central y comandos d
     'agents.missingWorkspace': 'No existe el workspace: {root}',
     'agents.engine': '[sync-agents] Motor: {agent} · workspace: {root}',
     'agents.summary': '[sync-agents] {created} archivo(s) nuevos, {skipped} ya existentes.',
+
+    'power.help': `brain-corp power
+
+Uso:
+  brain power add <pack> [opciones]
+  brain power list [opciones]
+
+Comandos:
+  add    Instala un pack de superpoderes (copy-if-absent).
+  list   Lista los packs de superpoderes disponibles.
+
+Opciones:
+  --root <dir>   Raíz del workspace (por defecto, el directorio actual).
+  --overwrite    Sobrescribe archivos existentes (por defecto: conserva las personalizaciones).
+  --json         Imprime salida estructurada.
+  --help         Muestra esta ayuda.`,
+    'power.unknownCommand': 'Comando power desconocido: {name}. Usa: {commands}.',
+    'power.missingPack': 'Falta el pack. Uso: brain power add <pack>.',
+    'power.unknownOption': 'Opción desconocida: {option}',
+    'power.missingValue': 'Falta el valor para {option}',
+    'power.missingWorkspace': 'No existe el workspace: {root}',
+    'power.listHeader': 'Packs de superpoderes disponibles:',
+    'power.listEmpty': 'No hay packs de superpoderes disponibles.',
+    'power.installed': '[power] {name} v{version} instalado ({created} archivo(s) nuevos, {skipped} conservados).',
+    'power.configUpdated': '[power] Configuración actualizada: {file}',
+    'power.syncHint': '[power] Ejecuta "brain agents:sync" para desplegar los subagentes de solo lectura (provider-auditor, client-auditor).',
 
   }
 }

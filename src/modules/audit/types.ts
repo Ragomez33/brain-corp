@@ -13,6 +13,7 @@ export interface AuditOptions {
   root?: string
   repo?: string
   ticket?: string
+  base?: string
 }
 
 export interface AuditReport {

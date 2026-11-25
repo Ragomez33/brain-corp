@@ -31,6 +31,7 @@ const COMMANDS = {
   normalize: { script: 'scripts/normalize-ticket.js', descriptionKey: 'bin.cmd.normalize' },
   complete: { script: 'scripts/complete-ticket.js', descriptionKey: 'bin.cmd.complete' },
   hotfix: { script: 'scripts/hotfix.js', descriptionKey: 'bin.cmd.hotfix' },
+  power: { script: 'scripts/power.js', descriptionKey: 'bin.cmd.power' },
   hydrate: { script: 'scripts/hydrate.js', descriptionKey: 'bin.cmd.hydrate' }
 }
 

@@ -1,5 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const { spawnSync } = require('node:child_process')
 const { resolveContext } = require('./context')
 const { readActive, writeActive, updateActive, ensureBrainGitignore } = require('./state')
 const { ensureTemplates, scaffoldFromTemplate } = require('./templates')
@@ -167,7 +168,67 @@ function parseTasks(content) {
   return tasks
 }
 
-function implement({ ticketId, repoId, mode = 'checkpoint', taskId = null }) {
+function normalizeSuperpowers(value) {
+  if (!value) return []
+  const list = Array.isArray(value) ? value : [value]
+  return list.map(item => String(item).trim().toLowerCase()).filter(Boolean)
+}
+
+function resolveTestCommand(repository) {
+  const raw = repository && repository.testCommand
+  if (!raw) return null
+
+  if (Array.isArray(raw)) {
+    const parts = raw.map(item => String(item).trim()).filter(Boolean)
+    return parts.length > 0 ? parts.join(' && ') : null
+  }
+
+  const command = String(raw).trim()
+  return command || null
+}
+
+function tailOutput(text, maxLines = 25) {
+  const lines = String(text || '').trim().split(/\r?\n/)
+  return lines.slice(-maxLines).join('\n')
+}
+
+function runTestCommand(ctx) {
+  const command = resolveTestCommand(ctx.repository)
+
+  if (!command) {
+    throw new Error(
+      `Repository "${ctx.repository.id}" does not declare "testCommand" in config/system-map.json. ` +
+        'Add it to use --superpower tdd, or run without the superpower.'
+    )
+  }
+
+  const result = spawnSync(command, {
+    cwd: ctx.repoDir,
+    shell: true,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+
+  if (result.error) {
+    throw new Error(`TDD gate could not run "${command}": ${result.error.message}`)
+  }
+
+  if (result.status !== 0) {
+    const output = [result.stdout, result.stderr].filter(Boolean).join('\n')
+    throw new Error(
+      `TDD gate failed: "${command}" exited with code ${result.status}. ` +
+        `The task cannot be marked as completed until the test passes.\n${tailOutput(output)}`
+    )
+  }
+
+  return {
+    command,
+    status: result.status,
+    output: tailOutput(result.stdout, 10)
+  }
+}
+
+function implement({ ticketId, repoId, mode = 'checkpoint', taskId = null, superpowers = [] }) {
   const ctx = resolveContext({ ticketId, repoId })
   ensureFeatureDir(ctx)
   const file = ensureFile(ctx, 'tasks')
@@ -194,6 +255,9 @@ function implement({ ticketId, repoId, mode = 'checkpoint', taskId = null }) {
       throw new Error(`Task ${normalized} does not exist in tasks.md.`)
     }
 
+    const enabled = normalizeSuperpowers(superpowers)
+    const tdd = enabled.includes('tdd') ? runTestCommand(ctx) : null
+
     content = content
       .split(/\r?\n/)
       .map((line, index) => {
@@ -208,7 +272,14 @@ function implement({ ticketId, repoId, mode = 'checkpoint', taskId = null }) {
     updateActive(ctx.repoDir, { phase: 'implement', mode: 'checkpoint' })
 
     const next = tasksList.find(item => !item.done) || null
-    return { ctx, mode, completedTask: normalized, next, remaining: tasksList.filter(item => !item.done).length }
+    return {
+      ctx,
+      mode,
+      completedTask: normalized,
+      next,
+      remaining: tasksList.filter(item => !item.done).length,
+      tdd
+    }
   }
 
   const next = tasksList.find(item => !item.done) || null

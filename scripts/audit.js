@@ -40,6 +40,7 @@ function parseArgs(argv) {
     root: process.cwd(),
     repo: null,
     ticket: null,
+    base: null,
     json: false,
     help: false
   }
@@ -60,6 +61,7 @@ function parseArgs(argv) {
     if (current === '--root') args.root = path.resolve(next())
     else if (current === '--repo') args.repo = next()
     else if (current === '--ticket') args.ticket = next()
+    else if (current === '--base') args.base = next()
     else if (current === '--json') args.json = true
     else if (current === '--help' || current === '-h') args.help = true
     else if (current.startsWith('-')) fail(t('audit.unknownOption', { option: current }))
@@ -124,7 +126,8 @@ function main() {
     const report = audit.runAudit(args.name, {
       root: args.root,
       repo: args.repo,
-      ticket: args.ticket
+      ticket: args.ticket,
+      base: args.base
     })
 
     if (args.json) {

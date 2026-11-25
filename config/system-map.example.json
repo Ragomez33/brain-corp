@@ -12,6 +12,7 @@
       "type": "backend-api",
       "role": "provider",
       "description": "API that exposes data and business rules to other sidecars.",
+      "testCommand": "npm test",
       "port": 4000,
       "domains": [
         "catalog",
@@ -27,6 +28,7 @@
       "type": "frontend-web",
       "role": "client",
       "description": "Web application that consumes the provider sidecar API.",
+      "testCommand": "npm test",
       "port": 3000,
       "apiEnvVar": "NEXT_PUBLIC_API_ENDPOINT",
       "domains": [
@@ -44,6 +46,7 @@
       "type": "standalone-app",
       "role": "standalone",
       "description": "Autonomous application that does not depend on other sidecars.",
+      "testCommand": "npm test",
       "domains": [
         "dashboard",
         "settings",

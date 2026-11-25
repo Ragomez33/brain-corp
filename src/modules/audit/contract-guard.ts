@@ -35,11 +35,13 @@ function isBreakingLine(line: string): boolean {
 function analyzeRepository(
   root: string,
   repository: RepositoryEntry,
-  crossSidecar: boolean
+  crossSidecar: boolean,
+  base?: string
 ): { findings: AuditFinding[]; filesInspected: number } {
   const repoDir = repoAbsolutePath(root, repository)
+  const range = base ? `${base}...HEAD` : 'HEAD'
   const diff = runGit(
-    ['diff', 'HEAD', '--no-color', '--unified=0', '--relative', '--', '.'],
+    ['diff', range, '--no-color', '--unified=0', '--relative', '--', '.'],
     repoDir
   )
 
@@ -122,7 +124,12 @@ export function run(options: AuditOptions = {}): AuditReport {
   let filesInspected = 0
 
   for (const repository of targets) {
-    const result = analyzeRepository(root, repository, hasRelationship(map, repository.id))
+    const result = analyzeRepository(
+      root,
+      repository,
+      hasRelationship(map, repository.id),
+      options.base
+    )
     findings.push(...result.findings)
     filesInspected += result.filesInspected
   }
@@ -144,7 +151,8 @@ export function run(options: AuditOptions = {}): AuditReport {
       repositories: targets.length,
       filesInspected,
       findings: findings.length,
-      highSeverity: high
+      highSeverity: high,
+      base: options.base || 'HEAD'
     }
   }
 }

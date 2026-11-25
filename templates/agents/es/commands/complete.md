@@ -38,7 +38,7 @@ El script realiza, en este orden:
 4. Mueve el archivo a `.agents/tickets/done/`.
 5. Si el ticket tiene `github_issue`, ejecuta `gh issue close <numero> --reason completed` y, cuando hay PR, añade un comentario con la referencia.
 
-Opciones disponibles: `--repo <owner/repo>` para forzar el repositorio de GitHub, `--skip-close` para no cerrar el issue, `--dry-run` para simular sin escribir ni cerrar, `--json` para salida estructurada.
+Opciones disponibles: `--repo <owner/repo>` para forzar el repositorio de GitHub, `--base <branch>` para el diff del contract gate (por defecto: `baseBranch` del repositorio, `origin/HEAD` o `main`), `--skip-close` para no cerrar el issue, `--dry-run` para simular sin escribir ni cerrar, `--no-gate` para omitir el gate automático de contract-guard, `--json` para salida estructurada.
 
 ## Paso 3 — Manejar resultados
 

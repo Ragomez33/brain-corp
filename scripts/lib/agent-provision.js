@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { provisionBrainAssets } = require('./brain/templates')
 const { ensureWorkspaceGitignore } = require('./workspace-gitignore')
-const { resolveLanguage } = require('./config')
+const { readProjectConfig, resolveLanguage } = require('./config')
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..')
 const AGENTS_ASSETS_DIR = path.join(PACKAGE_ROOT, 'templates', 'agents')
@@ -165,6 +165,35 @@ function provisionAntigravity(workspaceDir, overwrite, language) {
   return results
 }
 
+function isParallelAnalysisEnabled(workspaceDir) {
+  const config = readProjectConfig(workspaceDir)
+  return Boolean(config?.superpowers?.parallelAnalysis === true)
+}
+
+function provisionParallelSubagents(workspaceDir, overwrite, language, agent) {
+  if (!isParallelAnalysisEnabled(workspaceDir)) return []
+
+  const source = path.join(assetsDir(language), 'subagents')
+
+  if (agent.includes('claude')) {
+    return copyDirectory(
+      path.join(source, 'claude'),
+      path.join(workspaceDir, '.claude', 'agents'),
+      { overwrite }
+    )
+  }
+
+  if (agent.includes('opencode')) {
+    return copyDirectory(
+      path.join(source, 'opencode'),
+      path.join(workspaceDir, '.opencode', 'agent'),
+      { overwrite }
+    )
+  }
+
+  return []
+}
+
 function provisionAgentAssets({
   agent = 'opencode',
   workspaceDir = process.cwd(),
@@ -185,6 +214,8 @@ function provisionAgentAssets({
     results.push(...provisionAntigravity(workspaceDir, overwrite, resolvedLanguage))
   }
 
+  results.push(...provisionParallelSubagents(workspaceDir, overwrite, resolvedLanguage, normalizedAgent))
+
   const created = results.filter(result => result.created)
   const skipped = results.filter(result => !result.created)
 
@@ -202,6 +233,8 @@ module.exports = {
   AGENTS_ASSETS_DIR,
   PACKAGE_ROOT,
   assetsDir,
+  isParallelAnalysisEnabled,
   provisionAgentAssets,
-  provisionCoreAssets
+  provisionCoreAssets,
+  provisionParallelSubagents
 }
