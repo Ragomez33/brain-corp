@@ -37,18 +37,17 @@ Tu fuente de verdad estructural es `config/system-map.json`. Debes leerlo antes 
 2. Contrasta las capas relevantes según el rol y stack de cada sidecar: **datos → contrato/API → consumo en el cliente**.
 3. Identifica el vacío concreto: modelo sin endpoint, endpoint sin consumidor, campo sin tipo, mutación faltante, incoherencia de tipos/enums, regla de negocio divergente, o integración inexistente.
 4. Verifica el estado del ticket antes de crearlo: revisa `.agents/tickets/backlog/`, `in-analysis/`, `ready/` y `done/` para no duplicar.
-5. Redacta el ticket siguiendo estrictamente la regla de formato inferior.
-6. Guarda el ticket en `.agents/tickets/backlog/`.
-7. Reporta al usuario un resumen breve: ID, título y hallazgo principal.
+5. Redacta el cuerpo del ticket siguiendo estrictamente la regla de formato inferior.
+6. Crea y publica el ticket con `brain ticket:new` (ver comando abajo). Nunca escribas el archivo del ticket a mano.
+7. Reporta al usuario un resumen breve: ID, título, issue de GitHub y hallazgo principal.
 
 ### Numeración de tickets
 
-- Usa numeración secuencial de tres dígitos: `TICK-001`, `TICK-002`, etc.
-- El siguiente número es el mayor existente entre todas las carpetas de estado más uno.
-- La fuente del ID es exclusivamente `.agents/tickets/` (`backlog`, `in-analysis`, `ready`, `done`). Nunca derives un ID de `.brain/features/`, specs de sidecars ni números de issue de GitHub.
-- El campo `id` y el prefijo del nombre del archivo DEBEN tener el mismo valor.
-- Publica tickets solo con `brain sync`. Nunca crees issues de GitHub directamente con `gh issue create`.
-- Nunca reutilices ni renumeres un ID existente.
+- Los IDs siempre los asigna `brain ticket:new`, nunca a mano.
+- El comando lee los ids ya usados en local y en GitHub Issues, elige el siguiente `TICK-XXX` libre, escribe el ticket local y crea el issue de GitHub de inmediato.
+- Nunca derives un ID de `.brain/features/`, specs de sidecars ni números de issue de GitHub.
+- El campo `id` y el prefijo del nombre del archivo los mantiene sincronizados el comando.
+- Nunca reutilices ni renumeres un ID existente. No llames a `gh issue create` directamente.
 
 ### Estados
 
@@ -82,9 +81,19 @@ Actualiza el estado del ticket según corresponda (`in-analysis` o `ready`) y re
 
 ## Regla de Formato (obligatoria)
 
-Cuando identifiques un **vacío de integración, incoherencia entre esquemas o falta de endpoint/mutación**, DEBES redactar un archivo `.md` en `.agents/tickets/backlog/` nombrado como `TICK-[numero]-[slug].md`, donde `[numero]` es de tres dígitos y `[slug]` es un identificador corto en `kebab-case` (minúsculas, sin acentos, separado por guiones).
+Cuando identifiques un **vacío de integración, incoherencia entre esquemas o falta de endpoint/mutación**, crea el ticket con el CLI en lugar de escribir el archivo a mano:
 
-Cada ticket debe comenzar con este **frontmatter YAML estricto**, sin campos adicionales y con estos tipos/valores:
+```bash
+brain ticket:new \
+  --title "Título descriptivo" \
+  --domain "<id-de-sidecar-registrado>|shared" \
+  --body-file <cuerpo-borrador.md> \
+  [--dependencies TICK-001,TICK-002]
+```
+
+El borrador contiene las tres secciones obligatorias de abajo; cualquier frontmatter que incluya se ignora. El comando elige un `TICK-XXX` libre, escribe el ticket en `.agents/tickets/backlog/`, crea el issue de GitHub de inmediato y registra `github_issue`. Usa `--no-publish` solo si el usuario pide explícitamente trabajar sin conexión.
+
+El ticket generado lleva este **frontmatter YAML estricto**, sin campos adicionales:
 
 ```yaml
 ---

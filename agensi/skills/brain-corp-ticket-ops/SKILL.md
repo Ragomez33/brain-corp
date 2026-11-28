@@ -28,6 +28,14 @@ If `brain` is missing, use `npx @rgkoko/brain-corp@2.0.0 <command>`.
 
 ## Workflows
 
+### Create a ticket
+
+```bash
+brain ticket:new --title "<title>" --domain <sidecar|shared> --body-file <draft.md>
+```
+
+Reserves the next free `TICK-XXX` id against GitHub Issues, writes the local ticket, creates the issue immediately and records `github_issue`. Use `--no-publish` only for explicit offline work and `--id` only when a specific id is required. Never assign ids by hand or call `gh issue create` directly.
+
 ### Import issues
 
 ```bash
@@ -60,7 +68,7 @@ Do not skip sanity before publishing.
 brain sync
 ```
 
-Publishes backlog tickets as GitHub issues and writes `github_issue` in the frontmatter. Use `--skip-sanity` only if the user explicitly asks.
+Publishes legacy backlog tickets as GitHub issues and writes `github_issue` in the frontmatter. It refuses ids already held by another GitHub issue. New tickets should be created with `brain ticket:new` so the id is reserved before writing. Use `--skip-sanity` only if the user explicitly asks.
 
 ### Close a delivery
 
@@ -76,7 +84,7 @@ Marks the ticket as `done`, records the PR reference, moves it to `done/`, clear
 brain hotfix --title "<title>" --domain <sidecar> --module <module> --spec-impact none
 ```
 
-Creates an emergency ticket and prepares the `fix/TICK-XXX-slug` branch. Add `--publish` to create the issue, `--repo` for `shared`, and `--dry-run` to preview.
+Creates an emergency ticket, reserves its id on GitHub Issues and publishes the issue by default. It prepares the `fix/TICK-XXX-slug` branch. Use `--no-publish` to keep it local, `--repo` for `shared`, `--issue-repo` to override the GitHub repo, and `--dry-run` to preview.
 
 `brain hotfix` does not commit or push.
 

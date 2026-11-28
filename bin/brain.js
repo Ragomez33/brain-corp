@@ -30,6 +30,7 @@ const COMMANDS = {
   watch: { script: 'scripts/watch-github.js', descriptionKey: 'bin.cmd.watch' },
   normalize: { script: 'scripts/normalize-ticket.js', descriptionKey: 'bin.cmd.normalize' },
   complete: { script: 'scripts/complete-ticket.js', descriptionKey: 'bin.cmd.complete' },
+  'ticket:new': { script: 'scripts/create-ticket.js', descriptionKey: 'bin.cmd.ticketNew' },
   hotfix: { script: 'scripts/hotfix.js', descriptionKey: 'bin.cmd.hotfix' },
   power: { script: 'scripts/power.js', descriptionKey: 'bin.cmd.power' },
   hydrate: { script: 'scripts/hydrate.js', descriptionKey: 'bin.cmd.hydrate' }

@@ -15,4 +15,6 @@ Sincroniza el backlog local con GitHub Issues.
    brain sync
    ```
 
+Para tickets nuevos, prefiere `brain ticket:new`, que reserva el id y publica el issue de inmediato. `brain sync` solo republica tickets legacy del backlog y omite cualquier id que ya tenga otro issue en GitHub.
+
 No uses `--skip-sanity` salvo que el usuario lo solicite explícitamente.

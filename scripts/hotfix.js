@@ -3,22 +3,14 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
-const {
-  ROOT_DIR,
-  TICKETS_DIR,
-  listTickets,
-  slugify,
-  today,
-  buildFrontmatter,
-  writeTicket,
-  updateFrontmatter
-} = require('./lib/tickets')
+const { ROOT_DIR, slugify } = require('./lib/tickets')
+const { createTicket } = require('./lib/ticket-creation')
+const { resolveIssueRepo } = require('./lib/github-issues')
 const { getTargetDomains } = require('./lib/system-map')
 const { getTicketSections } = require('./lib/validation')
 const { t } = require('./lib/i18n')
 
 const SYSTEM_MAP_PATH = path.join(ROOT_DIR, 'config', 'system-map.json')
-const BRAINRC_PATH = path.join(ROOT_DIR, '.brainrc.json')
 
 function fail(message) {
   console.error(`[hotfix] ${message}`)
@@ -32,9 +24,10 @@ function parseArgs(argv) {
     module: null,
     slug: null,
     repo: null,
+    issueRepo: null,
     context: null,
     specImpact: null,
-    publish: false,
+    publish: true,
     noBranch: false,
     base: null,
     fetch: false,
@@ -56,10 +49,12 @@ function parseArgs(argv) {
     else if (current === '--module') args.module = next()
     else if (current === '--slug') args.slug = next()
     else if (current === '--repo') args.repo = next()
+    else if (current === '--issue-repo') args.issueRepo = next()
     else if (current === '--context') args.context = next()
     else if (current === '--spec-impact') args.specImpact = next()
     else if (current === '--base') args.base = next()
     else if (current === '--publish') args.publish = true
+    else if (current === '--no-publish') args.publish = false
     else if (current === '--no-branch') args.noBranch = true
     else if (current === '--fetch') args.fetch = true
     else if (current === '--json') args.json = true
@@ -113,41 +108,6 @@ function runGit(cwd, args) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe']
   }).trim()
-}
-
-function runGh(args) {
-  return execFileSync('gh', args, {
-    cwd: ROOT_DIR,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe']
-  }).trim()
-}
-
-function nextTicketId() {
-  const max = listTickets().reduce((acc, ticket) => {
-    const match = String(ticket.data.id || '').match(/^TICK-(\d{3})$/)
-    return match ? Math.max(acc, Number(match[1])) : acc
-  }, 0)
-
-  const next = max + 1
-  if (next > 999) fail(t('hotfix.maxTickets'))
-  return `TICK-${String(next).padStart(3, '0')}`
-}
-
-function readIssueRepo() {
-  if (process.env.GITHUB_REPO) return process.env.GITHUB_REPO
-  if (!fs.existsSync(BRAINRC_PATH)) return null
-
-  try {
-    return JSON.parse(fs.readFileSync(BRAINRC_PATH, 'utf8')).repo || null
-  } catch {
-    return null
-  }
-}
-
-function extractIssueNumber(output) {
-  const match = output.match(/\/issues\/(\d+)/)
-  return match ? Number(match[1]) : null
 }
 
 function buildTicketBody({ title, context, specImpact, module, domain, repoRelative, branch }) {
@@ -212,45 +172,49 @@ function main() {
     fail(t('hotfix.notGitRepo', { path: repo.path }))
   }
 
-  const id = nextTicketId()
   const slug = args.slug ? slugify(args.slug) : slugify(args.title)
-  const branch = `fix/${id}-${slug}`
   const repoRelative = path.relative(ROOT_DIR, repo.path) || '.'
-  const ticketPath = path.join(TICKETS_DIR, 'backlog', `${id}-${slug}.md`)
   const commitMessage = `fix(${args.module}): ${args.title}`
 
-  const data = {
-    id,
-    title: args.title,
-    author: 'Brain-Corp Analyst',
-    target_domain: args.domain,
-    status: 'backlog',
-    created_at: today(),
-    dependencies: []
+  const bodyForId = ticketId =>
+    buildTicketBody({
+      title: args.title,
+      context: args.context,
+      specImpact: args.specImpact,
+      module: args.module,
+      domain: args.domain,
+      repoRelative,
+      branch: `fix/${ticketId}-${slug}`
+    })
+
+  let created
+
+  try {
+    created = createTicket({
+      rootDir: ROOT_DIR,
+      cwd: ROOT_DIR,
+      title: args.title,
+      domain: args.domain,
+      bodyForId,
+      slug,
+      dependencies: [],
+      publish: args.publish,
+      repo: resolveIssueRepo({ rootDir: ROOT_DIR, explicit: args.issueRepo }),
+      dryRun: args.dryRun
+    })
+  } catch (error) {
+    fail(error.message)
   }
 
-  const body = buildTicketBody({
-    title: args.title,
-    context: args.context,
-    specImpact: args.specImpact,
-    module: args.module,
-    domain: args.domain,
-    repoRelative,
-    branch
-  })
-  const raw = `${buildFrontmatter(data)}\n\n${body}\n`
+  const id = created.id
+  const branch = `fix/${id}-${slug}`
+  const ticketPath = created.filePath
+  const ticketWritten = Boolean(ticketPath)
+  const githubIssue = created.issueNumber
 
   let branchCreated = false
   let branchReused = false
   let branchError = null
-  let ticketWritten = false
-  let githubIssue = null
-  let publishError = null
-
-  if (!args.dryRun) {
-    writeTicket(ticketPath, raw)
-    ticketWritten = true
-  }
 
   if (!args.noBranch) {
     try {
@@ -289,31 +253,6 @@ function main() {
     }
   }
 
-  if (args.publish && !args.dryRun) {
-    try {
-      const issueRepo = readIssueRepo()
-      const ghArgs = [
-        'issue',
-        'create',
-        '--title',
-        `[${args.domain.toUpperCase()}] ${args.title}`,
-        '--body-file',
-        ticketPath
-      ]
-      if (issueRepo) ghArgs.push('--repo', issueRepo)
-
-      const output = runGh(ghArgs)
-      githubIssue = extractIssueNumber(output)
-
-      if (githubIssue) {
-        const current = fs.readFileSync(ticketPath, 'utf8')
-        writeTicket(ticketPath, updateFrontmatter(current, { github_issue: githubIssue }))
-      }
-    } catch (error) {
-      publishError = error.stderr ? error.stderr.toString().trim() : error.message
-    }
-  }
-
   const result = {
     id,
     title: args.title,
@@ -328,7 +267,6 @@ function main() {
     spec_impact: args.specImpact,
     commit_message: commitMessage,
     github_issue: githubIssue,
-    publish_error: publishError,
     dry_run: Boolean(args.dryRun)
   }
 
@@ -342,11 +280,11 @@ function main() {
     console.log(t('hotfix.specImpact', { impact: args.specImpact }))
     console.log(t('hotfix.next'))
     if (githubIssue) console.log(t('hotfix.issueCreated', { issue: githubIssue }))
+    else console.warn(t('hotfix.issueNotPublished'))
     if (branchError) console.error(t('hotfix.branchError', { error: branchError }))
-    if (publishError) console.error(t('hotfix.publishError', { error: publishError }))
   }
 
-  if (branchError || publishError) process.exitCode = 1
+  if (branchError) process.exitCode = 1
 }
 
 main()

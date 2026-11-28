@@ -101,15 +101,16 @@ At startup, `brain init` checks NPM for a newer `brain-corp` version with a shor
 
 ### 3. GitHub Issues synchronization
 
-- `npm run sync` — repairs existing ticket names and legacy IDs, runs the pre-flight sanity check and publishes `.agents/tickets/backlog/` tickets as issues, writing `github_issue` in the frontmatter. If the sanity check fails, it aborts; use `--skip-sanity` to force it.
+- `npm run ticket:new -- --title "..." --domain <sidecar|shared>` — creates a ticket through the collision-safe flow: it reserves the next `TICK-XXX` id against the GitHub issues already published, writes the local ticket, creates the issue immediately and records `github_issue`. Use `--body-file` (or `--context`) to supply the analysis, `--id` to request a specific id, `--no-publish` for offline work and `--dry-run` to preview the selected id.
+- `npm run sync` — repairs existing ticket names and legacy IDs, runs the pre-flight sanity check, checks each id against GitHub Issues and publishes `.agents/tickets/backlog/` tickets as issues, writing `github_issue` in the frontmatter. Tickets whose id is already held by another issue are skipped to prevent collisions. If the sanity check fails, it aborts; use `--skip-sanity` to force it.
 - `npm run sync:pull` — imports issues (open and closed) as local tickets, infers state (`backlog`/`done`) and marks those without valid frontmatter as `needs_formatting`. Strict tickets are named from their frontmatter `id`, never from the GitHub issue number. The command also repairs existing workspaces by normalizing legacy ids and renaming files whose name does not match the id.
 - `npm run watch` — loop that runs `sync-pull` + normalization every 45 s (configurable).
 - `npm run normalize` — completes and moves `needs_formatting` tickets to `backlog` with the required format; it also canonicalizes ticket IDs and renames files when needed.
 - `npm run sanity` — audits ticket coherence (IDs, states, dependencies, cycles, duplicates, file-name/id mismatches, duplicate `github_issue` values, canonical ID collisions and client→provider rules); with `--write` it writes `.agents/tickets/.sanity-check.json`. It runs automatically before `npm run sync`.
 - `npm run complete -- TICK-014 [PR]` — closes the delivery: sets `status: "done"`, records the PR in `## Delivery`, moves the ticket to `.agents/tickets/done/` and closes the GitHub issue if it exists.
-- `npm run hotfix -- --title "..." --domain <sidecar> --module <module> --spec-impact none` — creates an emergency ticket, prepares the `fix/TICK-XXX-slug` branch in the sidecar and suggests the `fix(<module>): ...` commit. With `--publish` it creates the issue via `gh`.
+- `npm run hotfix -- --title "..." --domain <sidecar> --module <module> --spec-impact none` — creates an emergency ticket through the same collision-safe flow, prepares the `fix/TICK-XXX-slug` branch in the sidecar and suggests the `fix(<module>): ...` commit. It publishes the issue by default; use `--no-publish` to keep it local.
 
-Ticket IDs and GitHub issue numbers are independent. The frontmatter `id` is the canonical identity and `github_issue` is only the link. Both `sync` and `sync:pull` repair existing file-name/id mismatches and legacy IDs before proceeding, and `sanity` blocks any ticket whose file name does not start with its `id`.
+Ticket IDs and GitHub issue numbers are independent. The frontmatter `id` is the canonical identity and `github_issue` is only the link. New tickets are created with `brain ticket:new` (or `brain hotfix`), which reads the ids already used on GitHub before choosing one, publishes the issue immediately and re-scans GitHub after creation: if two machines picked the same id, the lower issue number wins and the other one rolls back and retries with the next free id. Both `sync` and `sync:pull` repair existing file-name/id mismatches and legacy IDs before proceeding, and `sanity` blocks any ticket whose file name does not start with its `id`.
 
 ### 4. Analysis and tickets
 
@@ -176,6 +177,7 @@ npm run hydrate       # clone missing sidecars and synchronize submodules
 npm run agents:sync   # redeploy agent engine prompts, skills and commands
 npm run reset -- --repo <id>   # clear active state (.brain/active.json)
 npm run pr -- TICK-XXX        # create a pull request from the ticket
+npm run ticket:new -- --title "..." --domain <sidecar|shared>  # reserve id + publish
 npm run sync:pull     # import issues as tickets
 npm run sync          # publish tickets as issues
 npm run watch         # continuous synchronization
@@ -210,6 +212,7 @@ brain implement TICK-XXX  # run tasks (--mode checkpoint|batch, --complete TXXX)
 brain analyze TICK-XXX    # detect spec drift
 brain audit <audit>       # run a native repository audit
 brain pr TICK-XXX             # create a PR from the ticket using the bundled template
+brain ticket:new --title "..." --domain <sidecar|shared>  # reserve id + publish issue
 brain sync:pull               # import issues and repair ticket names/IDs
 brain sync                    # repair, validate and publish tickets
 brain sanity                  # audit tickets

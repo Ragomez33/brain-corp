@@ -47,7 +47,8 @@ Never install a different or unpinned version unless the user asks for it.
 ## 3. Safe execution rules
 
 - Never run `git commit`, `git push`, `git merge` or open a PR without explicit user authorization.
-- `brain hotfix` may create a branch; it never commits or pushes.
+- Create tickets with `brain ticket:new`; it reserves the `TICK-XXX` id against GitHub Issues and publishes the issue immediately. Never assign ids by hand or call `gh issue create` directly.
+- `brain hotfix` may create a branch; it publishes the ticket issue by default (`--no-publish` keeps it local) and never commits or pushes.
 - `brain pr` creates a pull request only if the branch already exists on the remote; it never commits or pushes.
 - Do not invent ticket IDs, repository IDs, licenses or command output.
 - If a command fails, report the exact error and stop the affected workflow.

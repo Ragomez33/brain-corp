@@ -32,23 +32,13 @@ Run this protocol in order. **Root Orchestrator Mode:** always work from the bra
 
 5. **Avoid duplicates.** Review `.agents/tickets/backlog/`, `.agents/tickets/in-analysis/`, `.agents/tickets/ready/` and `.agents/tickets/done/`. If a ticket for the finding already exists, do not create another: report it and update the existing one if appropriate.
 
-6. **Write the ticket.** Create a `.md` file in `.agents/tickets/backlog/` named `TICK-[number]-[slug].md`, where `[number]` is the next three-digit sequence (highest across all state folders + 1) and `[slug]` is a short kebab-case identifier. Use **exactly** the strict YAML frontmatter defined in `.agents/prompts/analyst.md`:
+6. **Create the ticket with the CLI.** Write the body with the three mandatory sections, in order: `## Context / Finding`, `## Technical Requirements` and `## Architecture Impact` (fixed canonical literals). Follow the writing rules: verifiable evidence, concise technical English, no complete product code. Then run:
 
-   ```yaml
-   ---
-   id: "TICK-XXX"
-   title: "Descriptive title"
-   author: "Brain-Corp Analyst"
-   target_domain: "<registered-sidecar-id> | shared"
-   status: "backlog"
-   created_at: "YYYY-MM-DD"
-   dependencies: []
-   ---
+   ```bash
+   brain ticket:new --title "..." --domain "<registered-sidecar-id>|shared" --body-file <draft-body.md> [--dependencies TICK-001,TICK-002]
    ```
 
-   The body must contain the three mandatory sections, in order: `## Context / Finding`, `## Technical Requirements` and `## Architecture Impact` (fixed canonical literals). Follow the writing rules: verifiable evidence, concise technical English, no complete product code.
-
-   The ID comes only from `.agents/tickets/` (all state folders). Do not use `.brain/features/`, sidecar specs, or GitHub issue numbers. The `id` and the file-name prefix must be identical. Publish with `brain sync`; never create the issue directly with `gh issue create`.
+   Do not invent IDs or write the frontmatter by hand. `brain ticket:new` reads the ids already used locally and on GitHub Issues, reserves a collision-free `TICK-XXX`, writes the ticket in `.agents/tickets/backlog/`, creates the GitHub issue immediately and records `github_issue`. Use `--no-publish` only if the user explicitly asks for offline work. Never call `gh issue create` directly.
 
 7. **Report.** Return a brief summary with: created ticket path, ID, title, `target_domain` and the main finding in 1–2 sentences. If the analysis produced several coherent problems, create separate tickets and declare their `dependencies`.
 

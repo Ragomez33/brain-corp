@@ -33,6 +33,7 @@ const MESSAGES = {
     'bin.cmd.watch': 'Continuous synchronization.',
     'bin.cmd.normalize': 'Normalize imported tickets.',
     'bin.cmd.complete': 'Close a ticket delivery.',
+    'bin.cmd.ticketNew': 'Create a ticket, reserve its id on GitHub and publish it.',
     'bin.cmd.hotfix': 'Create an emergency ticket.',
     'bin.cmd.power': 'Install or list optional superpower packs.',
     'bin.cmd.hydrate': 'Clone and hydrate missing sidecars from the topology map.',
@@ -204,7 +205,47 @@ Options:
     'hotfix.next': '[hotfix] Next: brain sanity --write',
     'hotfix.issueCreated': '[hotfix] Issue #{issue} created.',
     'hotfix.branchError': '[hotfix] Error creating branch: {error}',
+    'hotfix.issueNotPublished': '[hotfix] The issue was not published (--no-publish).',
     'hotfix.publishError': '[hotfix] Error publishing issue: {error}',
+
+    'ticketcreate.help': `brain ticket:new
+
+Creates a ticket and reserves its TICK id against GitHub Issues before writing
+anything locally. The issue is created immediately and github_issue is stored in
+the ticket frontmatter.
+
+Usage:
+  brain ticket:new --title "<title>" --domain <sidecar|shared> [options]
+
+Options:
+  --title <title>           Ticket title (required).
+  --domain <id>             Registered sidecar id or "shared" (required).
+  --body-file <file>        Markdown body for the ticket (frontmatter is ignored).
+  --context <text>          Context used when --body-file is omitted.
+  --slug <slug>             File slug (default: derived from the title).
+  --id <TICK-XXX>           Request a specific id; fails if it is already taken.
+  --dependencies <ids>      Comma-separated TICK ids.
+  --author <name>           Ticket author (default: "Brain-Corp Analyst").
+  --repo <owner/name>       GitHub repository for the issue.
+  --no-publish              Create the ticket locally without contacting GitHub.
+  --dry-run                 Show the selected id without writing or publishing.
+  --json                    Print the result as JSON.
+  --help                    Show this help.`,
+    'ticketcreate.missingValue': 'Missing value for {option}',
+    'ticketcreate.unknownArg': 'Unrecognized argument: {arg}',
+    'ticketcreate.missingTitle': 'Missing --title.',
+    'ticketcreate.missingDomain': 'Missing --domain (registered sidecar id or "shared").',
+    'ticketcreate.invalidDependency': 'Invalid dependency "{dependency}"; expected TICK-XXX.',
+    'ticketcreate.bodyFileMissing': 'Body file not found: {file}',
+    'ticketcreate.bodyFileEmpty': 'Body file is empty: {file}',
+    'ticketcreate.invalidDomain': 'Invalid domain: {domain}. Use one of: {domains}.',
+    'ticketcreate.defaultContext': 'New ticket: {title}.',
+    'ticketcreate.defaultRequirement': '- Describe the verifiable requirements to close the gap.',
+    'ticketcreate.defaultArchitecture': '- Describe the affected repositories, domains and layers in {domain}.',
+    'ticketcreate.dryRun': '[ticket:new] dry-run: next available id is {id}. Nothing was written.',
+    'ticketcreate.created': '[ticket:new] Ticket {id} created: {ticket}',
+    'ticketcreate.issueCreated': '[ticket:new] Issue #{issue} created ({url}).',
+    'ticketcreate.localOnly': '[ticket:new] Warning: the ticket was created locally without a GitHub issue (--no-publish).',
 
     'ticket.hotfix.impactNone': 'none (no governing spec affected).',
     'ticket.hotfix.defaultContext': 'Emergency fix outside the full SDD flow. Scope must remain minimal and verifiable.',
@@ -333,6 +374,7 @@ Contract gate: runs contract-guard against --base and blocks the PR on high-seve
     'sync.projectConfigured': '[sync-github] Project configured: #{project} (owner: {owner}).',
     'sync.ownerUnknown': 'unknown',
     'sync.noTickets': '[sync-github] No tickets in backlog/. Nothing to synchronize.',
+    'sync.remoteCollision': '[sync-github] {file}: id {id} is already used by GitHub issue(s) {issues}; skipped to avoid a collision. Create new tickets with "brain ticket:new" or renumber this one.',
     'sync.alreadyHasIssue': '[sync-github] {file}: already has issue #{issue}, skipped.',
     'sync.issueNumberError': 'Could not extract the issue number from gh output: {output}',
     'sync.issueCreated': '[sync-github] {file}: issue #{issue} created ({url}).',
@@ -544,6 +586,7 @@ Options:
     'bin.cmd.watch': 'Sincronización continua.',
     'bin.cmd.normalize': 'Normalizar tickets importados.',
     'bin.cmd.complete': 'Cerrar la entrega de un ticket.',
+    'bin.cmd.ticketNew': 'Crear un ticket, reservar su id en GitHub y publicarlo.',
     'bin.cmd.hotfix': 'Crear un ticket de emergencia.',
     'bin.cmd.power': 'Instalar o listar packs opcionales de superpoderes.',
     'bin.cmd.hydrate': 'Clonar e hidratar los sidecars faltantes desde el mapa de topología.',
@@ -715,7 +758,46 @@ Opciones:
     'hotfix.next': '[hotfix] Siguiente: brain sanity --write',
     'hotfix.issueCreated': '[hotfix] Issue #{issue} creado.',
     'hotfix.branchError': '[hotfix] Error al crear la rama: {error}',
+    'hotfix.issueNotPublished': '[hotfix] El issue no se publicó (--no-publish).',
     'hotfix.publishError': '[hotfix] Error al publicar el issue: {error}',
+
+    'ticketcreate.help': `brain ticket:new
+
+Crea un ticket y reserva su id TICK contra GitHub Issues antes de escribir nada
+en local. El issue se crea de inmediato y github_issue queda en el frontmatter.
+
+Uso:
+  brain ticket:new --title "<título>" --domain <sidecar|shared> [opciones]
+
+Opciones:
+  --title <título>          Título del ticket (obligatorio).
+  --domain <id>             Id de sidecar registrado o "shared" (obligatorio).
+  --body-file <archivo>     Cuerpo Markdown del ticket (se ignora su frontmatter).
+  --context <texto>         Contexto usado si se omite --body-file.
+  --slug <slug>             Slug del archivo (por defecto: derivado del título).
+  --id <TICK-XXX>           Solicita un id concreto; falla si ya está ocupado.
+  --dependencies <ids>      Ids TICK separados por comas.
+  --author <nombre>         Autor del ticket (por defecto: "Brain-Corp Analyst").
+  --repo <owner/name>       Repositorio de GitHub para el issue.
+  --no-publish              Crea el ticket localmente sin contactar GitHub.
+  --dry-run                 Muestra el id seleccionado sin escribir ni publicar.
+  --json                    Imprime el resultado como JSON.
+  --help                    Muestra esta ayuda.`,
+    'ticketcreate.missingValue': 'Falta el valor para {option}',
+    'ticketcreate.unknownArg': 'Argumento no reconocido: {arg}',
+    'ticketcreate.missingTitle': 'Falta --title.',
+    'ticketcreate.missingDomain': 'Falta --domain (id de sidecar registrado o "shared").',
+    'ticketcreate.invalidDependency': 'Dependencia inválida "{dependency}"; se espera TICK-XXX.',
+    'ticketcreate.bodyFileMissing': 'No se encontró el archivo de cuerpo: {file}',
+    'ticketcreate.bodyFileEmpty': 'El archivo de cuerpo está vacío: {file}',
+    'ticketcreate.invalidDomain': 'Dominio inválido: {domain}. Usa uno de: {domains}.',
+    'ticketcreate.defaultContext': 'Nuevo ticket: {title}.',
+    'ticketcreate.defaultRequirement': '- Describe los requisitos verificables para cerrar la brecha.',
+    'ticketcreate.defaultArchitecture': '- Describe los repositorios, dominios y capas afectadas en {domain}.',
+    'ticketcreate.dryRun': '[ticket:new] dry-run: el siguiente id disponible es {id}. No se escribió nada.',
+    'ticketcreate.created': '[ticket:new] Ticket {id} creado: {ticket}',
+    'ticketcreate.issueCreated': '[ticket:new] Issue #{issue} creado ({url}).',
+    'ticketcreate.localOnly': '[ticket:new] Advertencia: el ticket se creó localmente sin issue de GitHub (--no-publish).',
 
     'ticket.hotfix.impactNone': 'none (sin spec gobernante afectada).',
     'ticket.hotfix.defaultContext': 'Corrección urgente fuera del flujo SDD completo. El alcance debe mantenerse mínimo y verificable.',
@@ -844,6 +926,7 @@ Contract gate: ejecuta contract-guard contra --base y bloquea el PR ante hallazg
     'sync.projectConfigured': '[sync-github] Project configurado: #{project} (owner: {owner}).',
     'sync.ownerUnknown': 'desconocido',
     'sync.noTickets': '[sync-github] No hay tickets en backlog/. Nada que sincronizar.',
+    'sync.remoteCollision': '[sync-github] {file}: el id {id} ya lo usa el/los issue(s) {issues} de GitHub; se omite para evitar colisión. Crea tickets nuevos con "brain ticket:new" o renumera este.',
     'sync.alreadyHasIssue': '[sync-github] {file}: ya tiene issue #{issue}, se omite.',
     'sync.issueNumberError': 'No se pudo extraer el número de issue de la salida de gh: {output}',
     'sync.issueCreated': '[sync-github] {file}: issue #{issue} creado ({url}).',

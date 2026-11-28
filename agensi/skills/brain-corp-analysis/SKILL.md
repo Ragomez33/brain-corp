@@ -63,9 +63,15 @@ If `.agents/prompts/analyst.md` is missing, ask the user to run `brain agents:sy
 
 5. **Create the ticket.**
 
-   Write a Markdown file in `.agents/tickets/backlog/` named `TICK-XXX-<slug>.md` using the next three-digit sequence.
+   Create it through the CLI instead of writing the file by hand:
 
-   Strict frontmatter:
+   ```bash
+   brain ticket:new --title "<title>" --domain "<repository-id>|shared" --body-file <draft.md>
+   ```
+
+   The command reserves a collision-free `TICK-XXX` id against GitHub Issues, writes the ticket in `.agents/tickets/backlog/`, creates the issue immediately and records `github_issue`. Use `--no-publish` only when the user explicitly asks for offline work.
+
+   The generated frontmatter is:
 
    ```yaml
    ---

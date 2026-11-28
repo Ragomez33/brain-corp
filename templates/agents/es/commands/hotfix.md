@@ -24,7 +24,7 @@ Necesitas:
 - `--spec-impact`: `none` si no altera ninguna spec gobernante, o una referencia a la enmienda en `tasks.md`/spec.
 - `--repo`: obligatorio si `--domain` es `shared`; acepta un id de sidecar o `root`.
 
-Opcionales: `--context`, `--slug`, `--base`, `--fetch`, `--publish`, `--no-branch`, `--dry-run`, `--json`.
+Opcionales: `--context`, `--slug`, `--base`, `--fetch`, `--issue-repo <owner/name>`, `--no-publish`, `--no-branch`, `--dry-run`, `--json`.
 
 Si falta un dato obligatorio, pregunta antes de ejecutar. Si `--spec-impact` no es `none`, verifica que la spec o el Change Log de `tasks.md` exista o indícalo como pendiente en el ticket.
 
@@ -44,16 +44,16 @@ brain hotfix \
   --domain <dominio> \
   --module <módulo> \
   --spec-impact "<none|referencia>" \
-  [--repo <sidecar|root>] [--context "<detalle>"] [--publish] [--fetch] [--base origin/main]
+  [--repo <sidecar|root>] [--context "<detalle>"] [--issue-repo <owner/name>] [--no-publish] [--fetch] [--base origin/main]
 ```
 
 El script:
 
-1. Asigna el siguiente `TICK-XXX` y crea el ticket en `.agents/tickets/backlog/` con las tres secciones obligatorias.
+1. Reserva un `TICK-XXX` libre contra GitHub Issues, crea el ticket en `.agents/tickets/backlog/` con las tres secciones obligatorias y publica el issue de inmediato (salvo `--no-publish`).
 2. Registra dominio, repositorio, rama e impacto en specs.
 3. Crea o reutiliza la rama `fix/TICK-XXX-<slug>` en el repositorio del sidecar.
 4. Devuelve el mensaje de commit sugerido `fix(<módulo>): <título>`.
-5. Con `--publish`, crea el issue en GitHub vía `gh` y escribe `github_issue` en el ticket.
+5. Escribe `github_issue` en el ticket. Si el id fue tomado en paralelo, cierra el issue duplicado y reintenta con el siguiente id libre.
 
 Si el script falla al crear la rama o publicar el issue, reporta el error y no continúes como si hubiera quedado listo.
 
@@ -75,5 +75,5 @@ Devuelve:
 - Dominio, repositorio y rama.
 - `Spec impact` declarado.
 - Mensaje de commit sugerido.
-- Issue de GitHub creado (si `--publish`).
+- Issue de GitHub creado (o la advertencia de que `--no-publish` lo dejó en local).
 - Siguiente acción pendiente: implementar, validar, autorizar commit y abrir PR.

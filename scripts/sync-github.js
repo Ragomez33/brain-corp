@@ -6,6 +6,12 @@ const { execFileSync } = require('node:child_process')
 const matter = require('gray-matter')
 const { runSanityCheck } = require('./lib/sanity')
 const { logRepair, repairTickets } = require('./lib/repair')
+const { normalizeTicketId } = require('./lib/tickets')
+const {
+  collectRemoteTicketIds,
+  fetchIssues,
+  scanLimit
+} = require('./lib/github-issues')
 const { t } = require('./lib/i18n')
 
 const ROOT_DIR = process.cwd()
@@ -250,6 +256,18 @@ function main() {
     return
   }
 
+  let remoteIds = null
+
+  function getRemoteIds() {
+    if (!remoteIds) {
+      remoteIds = collectRemoteTicketIds(
+        fetchIssues({ repo, limit: scanLimit(), cwd: ROOT_DIR })
+      )
+    }
+
+    return remoteIds
+  }
+
   let created = 0
   let skipped = 0
   let failed = 0
@@ -263,6 +281,21 @@ function main() {
     if (data.github_issue) {
       console.log(t('sync.alreadyHasIssue', { file: fileName, issue: data.github_issue }))
       skipped += 1
+      continue
+    }
+
+    const ticketId = normalizeTicketId(data.id)
+    const remoteHolders = ticketId ? getRemoteIds().get(ticketId) : null
+
+    if (remoteHolders && remoteHolders.length > 0) {
+      console.error(
+        t('sync.remoteCollision', {
+          file: fileName,
+          id: ticketId,
+          issues: remoteHolders.map(issue => `#${issue.number}`).join(', ')
+        })
+      )
+      failed += 1
       continue
     }
 
@@ -281,6 +314,13 @@ function main() {
       }
 
       writeIssueNumber(filePath, rawContent, issueNumber)
+      if (ticketId) {
+        const current = getRemoteIds()
+        current.set(ticketId, [
+          ...(current.get(ticketId) || []),
+          { number: issueNumber }
+        ])
+      }
       console.log(t('sync.issueCreated', { file: fileName, issue: issueNumber, url: issueUrl }))
 
       if (issueUrl && projectNumber) {

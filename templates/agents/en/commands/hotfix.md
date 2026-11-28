@@ -24,7 +24,7 @@ You need:
 - `--spec-impact`: `none` if no governing spec is affected, or a reference to the amendment in `tasks.md`/spec.
 - `--repo`: required if `--domain` is `shared`; accepts a sidecar id or `root`.
 
-Optional: `--context`, `--slug`, `--base`, `--fetch`, `--publish`, `--no-branch`, `--dry-run`, `--json`.
+Optional: `--context`, `--slug`, `--base`, `--fetch`, `--issue-repo <owner/name>`, `--no-publish`, `--no-branch`, `--dry-run`, `--json`.
 
 If required data is missing, ask before running. If `--spec-impact` is not `none`, verify the spec or `tasks.md` Change Log exists or mark it as pending in the ticket.
 
@@ -44,16 +44,16 @@ brain hotfix \
   --domain <domain> \
   --module <module> \
   --spec-impact "<none|reference>" \
-  [--repo <sidecar|root>] [--context "<detail>"] [--publish] [--fetch] [--base origin/main]
+  [--repo <sidecar|root>] [--context "<detail>"] [--issue-repo <owner/name>] [--no-publish] [--fetch] [--base origin/main]
 ```
 
 The script:
 
-1. Assigns the next `TICK-XXX` and creates the ticket in `.agents/tickets/backlog/` with the three mandatory sections.
+1. Reserves a collision-free `TICK-XXX` against GitHub Issues, creates the ticket in `.agents/tickets/backlog/` with the three mandatory sections and publishes the issue immediately (unless `--no-publish`).
 2. Records domain, repository, branch and spec impact.
 3. Creates or reuses the `fix/TICK-XXX-<slug>` branch in the sidecar repository.
 4. Returns the suggested commit message `fix(<module>): <title>`.
-5. With `--publish`, creates the GitHub issue via `gh` and writes `github_issue` in the ticket.
+5. Writes `github_issue` in the ticket. If the id was taken concurrently, it closes the duplicate issue and retries with the next free id.
 
 If the script fails to create the branch or publish the issue, report the error and do not continue as if it were ready.
 
@@ -75,5 +75,5 @@ Return:
 - Domain, repository and branch.
 - Declared `Spec impact`.
 - Suggested commit message.
-- Created GitHub issue (if `--publish`).
+- Created GitHub issue (or the warning that `--no-publish` kept it local).
 - Pending next action: implement, validate, authorize commit and open PR.

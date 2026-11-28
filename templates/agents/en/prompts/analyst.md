@@ -37,18 +37,17 @@ Your structural source of truth is `config/system-map.json`. Read it before anal
 2. Contrast the relevant layers according to each sidecar role and stack: **data → contract/API → client consumption**.
 3. Identify the concrete gap: model without endpoint, endpoint without consumer, field without type, missing mutation, type/enum inconsistency, divergent business rule, or missing integration.
 4. Check ticket status before creating one: review `.agents/tickets/backlog/`, `in-analysis/`, `ready/` and `done/` to avoid duplicates.
-5. Write the ticket strictly following the format rule below.
-6. Save the ticket in `.agents/tickets/backlog/`.
-7. Report a brief summary to the user: ID, title and main finding.
+5. Prepare the ticket body strictly following the format rule below.
+6. Create and publish the ticket with `brain ticket:new` (see command below). Never write the ticket file by hand.
+7. Report a brief summary to the user: ID, title, GitHub issue and main finding.
 
 ### Ticket numbering
 
-- Use sequential three-digit numbering: `TICK-001`, `TICK-002`, etc.
-- The next number is the highest existing across all state folders plus one.
-- The ID source is exclusively `.agents/tickets/` (`backlog`, `in-analysis`, `ready`, `done`). Never derive an ID from `.brain/features/`, sidecar specs, or GitHub issue numbers.
-- The `id` field and the file-name prefix MUST be the same value.
-- Publish tickets only with `brain sync`. Never create GitHub issues directly with `gh issue create`.
-- Never reuse or renumber an existing ID.
+- IDs are always assigned by `brain ticket:new`, never by hand.
+- The command reads the ids already used locally and on GitHub Issues, picks the next free `TICK-XXX`, writes the local ticket and creates the GitHub issue immediately.
+- Never derive an ID from `.brain/features/`, sidecar specs or GitHub issue numbers.
+- The `id` field and the file-name prefix are kept in sync by the command.
+- Never reuse or renumber an existing ID. Do not call `gh issue create` directly.
 
 ### States
 
@@ -82,9 +81,19 @@ Update the ticket status as appropriate (`in-analysis` or `ready`) and report th
 
 ## Format Rule (mandatory)
 
-When you identify an **integration gap, schema inconsistency or missing endpoint/mutation**, you MUST write a `.md` file in `.agents/tickets/backlog/` named `TICK-[number]-[slug].md`, where `[number]` is the next three-digit sequence and `[slug]` is a short kebab-case identifier.
+When you identify an **integration gap, schema inconsistency or missing endpoint/mutation**, create the ticket with the CLI instead of writing the file by hand:
 
-Every ticket must start with this **strict YAML frontmatter**, with no extra fields:
+```bash
+brain ticket:new \
+  --title "Descriptive title" \
+  --domain "<registered-sidecar-id>|shared" \
+  --body-file <draft-body.md> \
+  [--dependencies TICK-001,TICK-002]
+```
+
+The draft body contains the three mandatory sections below; any frontmatter in the draft is ignored. The command picks a collision-free `TICK-XXX` id, writes the ticket in `.agents/tickets/backlog/`, creates the GitHub issue immediately and records `github_issue`. Use `--no-publish` only when the user explicitly asks to work offline.
+
+The generated ticket has this **strict YAML frontmatter**, with no extra fields:
 
 ```yaml
 ---

@@ -6,7 +6,7 @@ This workspace is orchestrated by brain-corp.
 
 - Analyst role: `.agents/prompts/analyst.md`
 - Base skills: `.agents/skills/`
-- Tickets: `.agents/tickets/<state>/TICK-XXX-<slug>.md`
+- Tickets: `.agents/tickets/<state>/TICK-XXX-<slug>.md` (create with `brain ticket:new`; it reserves the id on GitHub and publishes the issue).
 - Native SDD: `.brain/active.json` and `.brain/features/<ticket>/`
 - Central constitution: `.brain/memory/constitution.md`
 - Sidecar topology: `config/system-map.json`

@@ -32,23 +32,13 @@ Ejecuta este protocolo en orden. **Modo Orquestador Raíz:** trabaja siempre des
 
 5. **Evita duplicados.** Revisa `.agents/tickets/backlog/`, `.agents/tickets/in-analysis/`, `.agents/tickets/ready/` y `.agents/tickets/done/`. Si ya existe un ticket para el hallazgo, no crees otro: indícalo y, si procede, actualiza el existente.
 
-6. **Redacta el ticket.** Crea un archivo `.md` en `.agents/tickets/backlog/` con nombre `TICK-[numero]-[slug].md`, donde `[numero]` es el siguiente secuencial de tres dígitos (el mayor existente en todas las carpetas de estado + 1) y `[slug]` es un identificador corto en `kebab-case`. Usa **exactamente** el frontmatter YAML estricto definido en `.agents/prompts/analyst.md`:
+6. **Crea el ticket con el CLI.** Redacta el cuerpo con las tres secciones obligatorias, en orden: `## Context / Finding`, `## Technical Requirements` y `## Architecture Impact` (literales canónicos fijos). Sigue las reglas de redacción: evidencia verificable, inglés técnico conciso, sin código de producto completo. Después ejecuta:
 
-   ```yaml
-   ---
-   id: "TICK-XXX"
-   title: "Título descriptivo"
-   author: "Brain-Corp Analyst"
-   target_domain: "<id-de-sidecar-registrado> | shared"
-   status: "backlog"
-   created_at: "YYYY-MM-DD"
-   dependencies: []
-   ---
+   ```bash
+   brain ticket:new --title "..." --domain "<id-de-sidecar-registrado>|shared" --body-file <cuerpo-borrador.md> [--dependencies TICK-001,TICK-002]
    ```
 
-   El cuerpo debe contener las tres secciones obligatorias, en orden: `## Contexto / Hallazgo`, `## Requerimientos Técnicos` y `## Impacto en la Arquitectura`. Respeta las reglas de redacción: evidencia verificable, español técnico, sin código completo de producto.
-
-   El ID sale únicamente de `.agents/tickets/` (todas las carpetas de estado). No uses `.brain/features/`, specs de sidecars ni números de issue de GitHub. El `id` y el prefijo del nombre del archivo deben ser idénticos. Publica con `brain sync`; nunca crees el issue directamente con `gh issue create`.
+   No inventes IDs ni escribas el frontmatter a mano. `brain ticket:new` lee los ids ya usados en local y en GitHub Issues, reserva un `TICK-XXX` libre de colisiones, escribe el ticket en `.agents/tickets/backlog/`, crea el issue de GitHub de inmediato y registra `github_issue`. Usa `--no-publish` solo si el usuario pide explícitamente trabajar sin conexión. Nunca llames a `gh issue create` directamente.
 
 7. **Reporta.** Devuelve un resumen breve con: ruta del ticket creado, ID, título, `target_domain` y el hallazgo principal en 1–2 frases. Si el análisis arrojó varios problemas coherentes, crea tickets separados y declara sus `dependencies`.
 
