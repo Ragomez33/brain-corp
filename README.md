@@ -220,9 +220,40 @@ brain normalize               # normalize needs_formatting tickets
 brain complete TICK-XXX [PR]  # close delivery and record the PR
 brain watch                   # continuous sync + normalization
 brain hotfix --title "..." --domain <sidecar> --module <module> --spec-impact none
+brain power list              # list optional superpower packs
+brain power add <pack>        # install a pack (copy-if-absent)
+brain power status            # installed vs bundled versions and drifted files
+brain upgrade [--check]       # refresh engine assets and installed packs
 ```
 
 In a clean workspace, the wizard **does not include any project by default**: the topology is built from the repositories you select. If `gh` is not authenticated or fails, manual registration by URL/local path is the fallback. The wizard also offers to clone the selected repositories with `gh repo clone`.
+
+## Superpowers
+
+Superpowers are opt-in execution packs that extend the engine without changing the default behavior of any command.
+
+| Pack | What it enables |
+| --- | --- |
+| `strict-tdd` | Red-green-refactor discipline in `/implement` via `--superpower tdd` and the `testCommand` declared per repository in `config/system-map.json`. |
+| `parallel-cross-analyze` | Sets `superpowers.parallelAnalysis` and deploys read-only `provider-auditor`/`client-auditor` subagents for `/cross-analyze`. |
+
+```bash
+brain power list
+brain power add strict-tdd
+brain power add parallel-cross-analyze
+brain agents:sync            # deploy the read-only subagents
+brain power status           # installed vs bundled versions, drifted/missing files
+```
+
+Packs are **not installed or refreshed automatically** when the engine updates, and `brain power add` is copy-if-absent (it preserves your customizations). To refresh engine-managed assets and every installed pack after an engine update:
+
+```bash
+brain upgrade --check        # report engine/assets versions and pack status
+brain upgrade                # refresh what is safe; customized files are kept as conflicts
+brain upgrade --force        # overwrite every managed file, including customizations
+```
+
+`brain upgrade` uses `.brain/managed.json`, a local hash manifest of the files the engine deployed. If you edited an engine-managed file, the upgrade keeps your version and writes the incoming one next to it as `<file>.new`, so nothing is lost silently. `brain init` and `brain agents:sync` warn when the workspace assets were deployed by a different engine version.
 
 ### Pull requests
 
@@ -268,7 +299,8 @@ npm run build   # generates dist/ (included in the published package)
 - **`templates/agents/`** — per-language distribution assets (`en/`, `es/`) for prompts, skills, commands and rules. `brain init`/`agents:sync` copy only those of the active language; the npm package no longer depends on development `.opencode/` or `.agents/`.
 - **`templates/i18n/`** — per-language validation packs (`en`, `es`) with ticket section names, API requirement patterns, delivery fields and security keywords.
 - **`templates/pr/`** — per-language pull request templates used by `brain pr` (`en/`, `es/`).
-- **`.brain/.gitignore`** — automatically generated with `active.json` to avoid versioning local state. `brain complete` and `brain reset` clear the active pointer.
+- **`.brain/.gitignore`** — automatically generated with `active.json` and `managed.json` to avoid versioning local state. `brain complete` and `brain reset` clear the active pointer.
+- **`.brain/managed.json`** — local hash manifest of engine-managed assets and installed power packs. It lets `brain upgrade` distinguish stale engine files from files you customized.
 - **`.gitmodules`** — when present in the container repository, `brain init`/`brain hydrate` synchronize declared submodules and validate their state before falling back to independent sidecar clones.
 - **`.brain/memory/constitution.md`** — centralized ecosystem constitution. `brain init` and `brain setup` deploy it to the workspace if missing (never overwrite a customized one). `constitution-template.json` exposes the same rules in machine-readable form.
 - **`.agents/prompts/`** — analyst behavior (role, protocol, ticket format).

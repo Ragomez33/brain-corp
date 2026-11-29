@@ -33,6 +33,7 @@ const COMMANDS = {
   'ticket:new': { script: 'scripts/create-ticket.js', descriptionKey: 'bin.cmd.ticketNew' },
   hotfix: { script: 'scripts/hotfix.js', descriptionKey: 'bin.cmd.hotfix' },
   power: { script: 'scripts/power.js', descriptionKey: 'bin.cmd.power' },
+  upgrade: { script: 'scripts/upgrade.js', descriptionKey: 'bin.cmd.upgrade' },
   hydrate: { script: 'scripts/hydrate.js', descriptionKey: 'bin.cmd.hydrate' }
 }
 

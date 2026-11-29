@@ -57,6 +57,11 @@ async function chooseLanguage(rl) {
     }
   }
 
+  if (process.env.BRAIN_REEXEC === '1') {
+    setLanguage(ROOT_DIR, current)
+    return current
+  }
+
   if (!isInteractiveTerminal()) {
     setLanguage(ROOT_DIR, current)
     return current
@@ -128,11 +133,26 @@ async function maybeOfferUpdate(rl, updateCheck) {
 
   if (installed.ok) {
     console.log(t('update.installed', { latest: result.latestVersion }))
-    return
+    return { restart: true }
   }
 
   console.warn(t('update.failed', { error: installed.error }))
   console.log(t('update.commandHint', { command: result.installCommand }))
+  return null
+}
+
+function restartWithUpdatedCli() {
+  return new Promise(resolve => {
+    const child = spawn(buildNodeCommand(__filename, process.argv.slice(2)), {
+      cwd: ROOT_DIR,
+      stdio: 'inherit',
+      env: { ...process.env, BRAIN_REEXEC: '1', BRAIN_SKIP_UPDATE_CHECK: '1' },
+      shell: true
+    })
+
+    child.on('error', () => resolve(1))
+    child.on('exit', (code, signal) => resolve(signal ? 128 : typeof code === 'number' ? code : 0))
+  })
 }
 
 function ensureRootGitignore() {
@@ -564,7 +584,14 @@ async function main() {
 
   try {
     await chooseLanguage(rl)
-    await maybeOfferUpdate(rl, updateCheck)
+    const updateResult = await maybeOfferUpdate(rl, updateCheck)
+
+    if (updateResult && updateResult.restart) {
+      rl.close()
+      process.exitCode = await restartWithUpdatedCli()
+      return
+    }
+
     ensureRootGitignore()
 
     const manualSetup = process.argv.includes('--manual')
@@ -616,6 +643,15 @@ async function main() {
       })
     )
     console.log(t('init.assetsDeployed', { dir: ROOT_DIR }))
+
+    if (provisioned.upgradeRecommended) {
+      console.log(
+        t('init.upgradeRecommended', {
+          previous: provisioned.previousEngineVersion,
+          current: provisioned.engineVersion
+        })
+      )
+    }
 
     await maybeStartWatcher(rl, config)
   } finally {

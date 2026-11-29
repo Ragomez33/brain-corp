@@ -38,13 +38,30 @@ function updateActive(repoDir, updates) {
   return writeActive(repoDir, { ...current, ...updates })
 }
 
+const BRAIN_GITIGNORE_ENTRIES = ['active.json', 'managed.json']
+
 function ensureBrainGitignore(repoDir) {
   const file = path.join(brainDir(repoDir), '.gitignore')
-  if (fs.existsSync(file)) return { created: false, path: file }
+  const missing = []
 
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, 'active.json\n', 'utf8')
-  return { created: true, path: file }
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, `${BRAIN_GITIGNORE_ENTRIES.join('\n')}\n`, 'utf8')
+    return { created: true, updated: false, path: file }
+  }
+
+  const current = fs.readFileSync(file, 'utf8')
+  const lines = new Set(current.split(/\r?\n/).map(line => line.trim()))
+
+  for (const entry of BRAIN_GITIGNORE_ENTRIES) {
+    if (!lines.has(entry)) missing.push(entry)
+  }
+
+  if (missing.length === 0) return { created: false, updated: false, path: file }
+
+  const suffix = current.endsWith('\n') || current.length === 0 ? '' : '\n'
+  fs.writeFileSync(file, `${current}${suffix}${missing.join('\n')}\n`, 'utf8')
+  return { created: false, updated: true, path: file }
 }
 
 module.exports = {

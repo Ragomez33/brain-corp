@@ -1,6 +1,6 @@
 {
   "name": "@rgkoko/brain-corp",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Orchestration CLI for multi-repository ecosystems: sidecar topology, native SDD specifications, tickets and GitHub Issues synchronization.",
   "license": "MIT",
   "author": "Ragomez33",
@@ -35,7 +35,8 @@
     "dist",
     "templates",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "SHOW_AND_TELL_SUPERPOWERS.md"
   ],
   "scripts": {
     "brain": "node bin/brain.js",
@@ -65,7 +66,8 @@
     "complete": "node scripts/complete-ticket.js",
     "ticket:new": "node scripts/create-ticket.js",
     "hotfix": "node scripts/hotfix.js",
-    "power": "node scripts/power.js"
+    "power": "node scripts/power.js",
+    "upgrade": "node scripts/upgrade.js"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

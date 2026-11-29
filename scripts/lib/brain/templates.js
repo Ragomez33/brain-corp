@@ -2,6 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { resolveLanguage } = require('../config')
 const { ensureBrainGitignore } = require('./state')
+const { copyFile } = require('../file-copy')
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..', '..')
 const PACKAGE_TEMPLATES_DIR = path.join(PACKAGE_ROOT, 'templates', 'brain')
@@ -36,74 +37,73 @@ function memoryDir(workspaceDir) {
   return path.join(workspaceDir, WORKSPACE_MEMORY_DIR)
 }
 
-function ensureTemplates(repoDir, { overwrite = false, language } = {}) {
+function summarize(results) {
+  return {
+    results,
+    created: results.filter(result => result.created).map(result => result.path),
+    skipped: results.filter(result => !result.created).map(result => result.path)
+  }
+}
+
+function ensureTemplates(repoDir, { overwrite = false, strategy = null, language } = {}) {
   const target = templatesDir(repoDir)
   const sourceDir = languageDir(language || resolveLanguage(repoDir))
   fs.mkdirSync(target, { recursive: true })
 
-  const created = []
-  const skipped = []
+  const results = []
 
   for (const file of TEMPLATE_FILES) {
     const source = path.join(sourceDir, file)
-    const destination = path.join(target, file)
 
     if (!fs.existsSync(source)) {
       throw new Error(`Missing packaged template: ${file}`)
     }
 
-    if (fs.existsSync(destination) && !overwrite) {
-      skipped.push(destination)
-      continue
-    }
-
-    fs.copyFileSync(source, destination)
-    created.push(destination)
+    results.push(copyFile(source, path.join(target, file), { overwrite, strategy }))
   }
 
-  return { dir: target, created, skipped, language: normalizeTemplateLanguage(language) }
+  return {
+    dir: target,
+    ...summarize(results),
+    language: normalizeTemplateLanguage(language)
+  }
 }
 
-function ensureMemory(workspaceDir, { overwrite = false } = {}) {
+function ensureMemory(workspaceDir, { overwrite = false, strategy = null } = {}) {
   const target = memoryDir(workspaceDir)
   fs.mkdirSync(target, { recursive: true })
 
-  const created = []
-  const skipped = []
+  const results = []
 
   for (const file of MEMORY_FILES) {
     const source = path.join(PACKAGE_MEMORY_DIR, file)
-    const destination = path.join(target, file)
 
     if (!fs.existsSync(source)) {
       throw new Error(`Missing packaged memory file: ${file}`)
     }
 
-    if (fs.existsSync(destination) && !overwrite) {
-      skipped.push(destination)
-      continue
-    }
-
-    fs.copyFileSync(source, destination)
-    created.push(destination)
+    results.push(copyFile(source, path.join(target, file), { overwrite, strategy }))
   }
 
-  return { dir: target, created, skipped }
+  return { dir: target, ...summarize(results) }
 }
 
-function provisionBrainAssets(workspaceDir, { overwrite = false, language } = {}) {
+function provisionBrainAssets(
+  workspaceDir,
+  { overwrite = false, strategy = null, language, engineVersion = null } = {}
+) {
   const resolvedLanguage = language || resolveLanguage(workspaceDir)
-  const templates = ensureTemplates(workspaceDir, { overwrite, language: resolvedLanguage })
-  const memory = ensureMemory(workspaceDir, { overwrite })
+  const templates = ensureTemplates(workspaceDir, { overwrite, strategy, language: resolvedLanguage })
+  const memory = ensureMemory(workspaceDir, { overwrite, strategy })
   const gitignore = ensureBrainGitignore(workspaceDir)
 
-  return [
-    ...templates.created.map(file => ({ created: true, path: file })),
-    ...templates.skipped.map(file => ({ created: false, path: file })),
-    ...memory.created.map(file => ({ created: true, path: file })),
-    ...memory.skipped.map(file => ({ created: false, path: file })),
-    { created: gitignore.created, path: gitignore.path }
-  ]
+  const results = [...templates.results, ...memory.results]
+
+  if (engineVersion) {
+    for (const result of results) result.engineVersion = engineVersion
+  }
+
+  return [...results, { created: gitignore.created, path: gitignore.path }]
 }
 
 function renderTemplate(content, variables) {

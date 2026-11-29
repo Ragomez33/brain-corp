@@ -1,7 +1,7 @@
 {
   "name": "parallel-cross-analyze",
   "version": "1.0.0",
-  "description": "Enables isolated read-only subagents for /cross-analyze (Claude Code and OpenCode).",
+  "description": "Enables isolated read-only subagents for /cross-analyze (Claude Code, OpenCode, Cursor and Antigravity).",
   "config": {
     "superpowers": {
       "parallelAnalysis": true

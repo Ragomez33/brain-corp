@@ -105,6 +105,15 @@ function main() {
   for (const item of result.created) {
     console.log(`  + ${path.relative(rootDir, item.path)}`)
   }
+
+  if (result.upgradeRecommended) {
+    console.log(
+      t('agents.upgradeRecommended', {
+        previous: result.previousEngineVersion,
+        current: result.engineVersion
+      })
+    )
+  }
 }
 
 main()

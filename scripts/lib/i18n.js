@@ -35,7 +35,8 @@ const MESSAGES = {
     'bin.cmd.complete': 'Close a ticket delivery.',
     'bin.cmd.ticketNew': 'Create a ticket, reserve its id on GitHub and publish it.',
     'bin.cmd.hotfix': 'Create an emergency ticket.',
-    'bin.cmd.power': 'Install or list optional superpower packs.',
+    'bin.cmd.power': 'Install, inspect or list optional superpower packs.',
+    'bin.cmd.upgrade': 'Refresh engine assets and installed power packs.',
     'bin.cmd.hydrate': 'Clone and hydrate missing sidecars from the topology map.',
 
     'init.agentsHeading': 'Agent CLI engine for this session',
@@ -99,6 +100,7 @@ const MESSAGES = {
     'init.sidecarsMissing': 'The workspace still has no sidecars configured. Run "brain setup" in this directory before starting the session.',
     'init.assetsVerified': '[init-brain] Agent assets verified: {created} new file(s), {skipped} already existing.',
     'init.assetsDeployed': '[init-brain] Prompts/skills/SDD templates deployed to {dir}.',
+    'init.upgradeRecommended': '[init-brain] Workspace assets were deployed with v{previous} and the engine is v{current}. Run "brain upgrade" to refresh engine assets and installed power packs.',
     'init.launchError': 'Could not launch agent "{agent}": {error}. Check it is installed and available in PATH.',
     'init.ghMissing': 'GitHub CLI (gh) not found. Install it from https://cli.github.com/.',
     'init.ghFailed': 'Command "gh {command}" failed.',
@@ -526,16 +528,19 @@ Redeploys prompts, skills, SDD templates, central constitution and engine comman
     'agents.missingWorkspace': 'Workspace does not exist: {root}',
     'agents.engine': '[sync-agents] Engine: {agent} · workspace: {root}',
     'agents.summary': '[sync-agents] {created} new file(s), {skipped} already existing.',
+    'agents.upgradeRecommended': '[sync-agents] Workspace assets were deployed with v{previous} and the engine is v{current}. Run "brain upgrade" to refresh engine assets and installed power packs.',
 
     'power.help': `brain-corp power
 
 Usage:
   brain power add <pack> [options]
   brain power list [options]
+  brain power status [options]
 
 Commands:
-  add    Install a superpower pack (copy-if-absent).
-  list   List the available superpower packs.
+  add     Install a superpower pack (copy-if-absent).
+  list    List the available superpower packs.
+  status  Show installed packs, versions and drifted/missing files.
 
 Options:
   --root <dir>   Workspace root (defaults to current directory).
@@ -552,6 +557,48 @@ Options:
     'power.installed': '[power] {name} v{version} installed ({created} new file(s), {skipped} kept).',
     'power.configUpdated': '[power] Configuration updated: {file}',
     'power.syncHint': '[power] Run "brain agents:sync" to deploy the read-only subagents (provider-auditor, client-auditor).',
+    'power.statusHeader': 'Superpower packs status:',
+    'power.statusEmpty': 'No superpower packs installed. Run "brain power list" to see the available packs.',
+    'power.statusInstalled': 'installed {installed} · bundled {bundled}',
+    'power.statusUnavailable': 'unavailable',
+    'power.statusCurrent': 'current',
+    'power.statusOutdated': 'outdated',
+    'power.statusMissingPack': 'pack not bundled',
+    'power.statusFilesMissing': '{count} missing file(s)',
+    'power.statusFilesDrifted': '{count} drifted file(s)',
+    'power.statusNotInstalled': '[power] Not installed: {packs}',
+    'power.statusUpgradeHint': '[power] Run "brain upgrade" to refresh outdated packs and assets.',
+
+    'upgrade.help': `brain-corp upgrade (engine v{engine})
+
+Usage:
+  brain upgrade [options]
+
+Refreshes engine-managed assets and every installed power pack using a hash
+manifest (.brain/managed.json). Files you customized are never overwritten:
+they are reported as conflicts and the incoming version is written next to
+them as "<file>.new".
+
+Options:
+  --root <dir>   Workspace root (defaults to current directory).
+  --agent <id>   Target engine (defaults to defaultAgent from .brainrc.json or "{default}").
+  --force        Overwrite every engine-managed file, including customized ones.
+  --check        Report the engine/assets version and pack status without writing.
+  --json         Print structured output.
+  --help         Show this help.`,
+    'upgrade.missingValue': 'Missing value for {option}',
+    'upgrade.unknownOption': 'Unknown option: {option}',
+    'upgrade.missingWorkspace': 'Workspace does not exist: {root}',
+    'upgrade.packFailed': 'Could not refresh power "{pack}": {error}',
+    'upgrade.engine': '[upgrade] Engine v{current} (workspace previously synced with v{previous}).',
+    'upgrade.packs': '[upgrade] Refreshing {count} installed power pack(s).',
+    'upgrade.summary': '[upgrade] {updated} file(s) updated, {unchanged} already current, {conflicts} conflict(s).',
+    'upgrade.conflict': '[upgrade] Conflict: {file} was customized and kept; incoming version written to {copy}.',
+    'upgrade.neverSynced': 'never',
+    'upgrade.checkEngine': '[upgrade] Engine: v{engine}',
+    'upgrade.checkAssets': '[upgrade] Workspace assets last synced with: v{assets}',
+    'upgrade.checkStale': '[upgrade] Status: upgrade recommended. Run "brain upgrade".',
+    'upgrade.checkCurrent': '[upgrade] Status: up to date.',
 
   },
   es: {
@@ -588,7 +635,8 @@ Options:
     'bin.cmd.complete': 'Cerrar la entrega de un ticket.',
     'bin.cmd.ticketNew': 'Crear un ticket, reservar su id en GitHub y publicarlo.',
     'bin.cmd.hotfix': 'Crear un ticket de emergencia.',
-    'bin.cmd.power': 'Instalar o listar packs opcionales de superpoderes.',
+    'bin.cmd.power': 'Instalar, inspeccionar o listar packs opcionales de superpoderes.',
+    'bin.cmd.upgrade': 'Refrescar assets del motor y packs de superpoderes instalados.',
     'bin.cmd.hydrate': 'Clonar e hidratar los sidecars faltantes desde el mapa de topología.',
 
     'init.agentsHeading': 'Motor de agente CLI para esta sesión',
@@ -652,6 +700,7 @@ Options:
     'init.sidecarsMissing': 'El workspace sigue sin sidecars configurados. Ejecuta "brain setup" en este directorio antes de iniciar la sesión.',
     'init.assetsVerified': '[init-brain] Assets del agente verificados: {created} archivo(s) nuevos, {skipped} ya existentes.',
     'init.assetsDeployed': '[init-brain] Prompts/skills/plantillas SDD desplegados en {dir}.',
+    'init.upgradeRecommended': '[init-brain] Los assets del workspace se desplegaron con v{previous} y el motor es v{current}. Ejecuta "brain upgrade" para refrescar assets y packs instalados.',
     'init.launchError': 'No se pudo lanzar el agente "{agent}": {error}. Verifica que esté instalado y disponible en el PATH.',
     'init.ghMissing': 'No se encontró el CLI de GitHub (gh). Instálalo desde https://cli.github.com/.',
     'init.ghFailed': 'El comando "gh {command}" falló.',
@@ -1078,16 +1127,19 @@ Re-despliega prompts, skills, plantillas SDD, constitución central y comandos d
     'agents.missingWorkspace': 'No existe el workspace: {root}',
     'agents.engine': '[sync-agents] Motor: {agent} · workspace: {root}',
     'agents.summary': '[sync-agents] {created} archivo(s) nuevos, {skipped} ya existentes.',
+    'agents.upgradeRecommended': '[sync-agents] Los assets del workspace se desplegaron con v{previous} y el motor es v{current}. Ejecuta "brain upgrade" para refrescar assets y packs instalados.',
 
     'power.help': `brain-corp power
 
 Uso:
   brain power add <pack> [opciones]
   brain power list [opciones]
+  brain power status [opciones]
 
 Comandos:
-  add    Instala un pack de superpoderes (copy-if-absent).
-  list   Lista los packs de superpoderes disponibles.
+  add     Instala un pack de superpoderes (copy-if-absent).
+  list    Lista los packs de superpoderes disponibles.
+  status  Muestra packs instalados, versiones y archivos faltantes/desviados.
 
 Opciones:
   --root <dir>   Raíz del workspace (por defecto, el directorio actual).
@@ -1104,6 +1156,48 @@ Opciones:
     'power.installed': '[power] {name} v{version} instalado ({created} archivo(s) nuevos, {skipped} conservados).',
     'power.configUpdated': '[power] Configuración actualizada: {file}',
     'power.syncHint': '[power] Ejecuta "brain agents:sync" para desplegar los subagentes de solo lectura (provider-auditor, client-auditor).',
+    'power.statusHeader': 'Estado de los packs de superpoderes:',
+    'power.statusEmpty': 'No hay packs de superpoderes instalados. Ejecuta "brain power list" para ver los disponibles.',
+    'power.statusInstalled': 'instalado {installed} · empaquetado {bundled}',
+    'power.statusUnavailable': 'no disponible',
+    'power.statusCurrent': 'al día',
+    'power.statusOutdated': 'desactualizado',
+    'power.statusMissingPack': 'pack no incluido en el motor',
+    'power.statusFilesMissing': '{count} archivo(s) faltante(s)',
+    'power.statusFilesDrifted': '{count} archivo(s) desviado(s)',
+    'power.statusNotInstalled': '[power] No instalados: {packs}',
+    'power.statusUpgradeHint': '[power] Ejecuta "brain upgrade" para refrescar packs y assets desactualizados.',
+
+    'upgrade.help': `brain-corp upgrade (motor v{engine})
+
+Uso:
+  brain upgrade [opciones]
+
+Refresca los assets gestionados por el motor y cada pack de superpoderes instalado
+usando un manifiesto de hashes (.brain/managed.json). Los archivos que personalizaste
+nunca se sobrescriben: se reportan como conflicto y la versión entrante se escribe
+junto a ellos como "<archivo>.new".
+
+Opciones:
+  --root <dir>   Raíz del workspace (por defecto, el directorio actual).
+  --agent <id>   Motor destino (por defecto, defaultAgent de .brainrc.json o "{default}").
+  --force        Sobrescribe todo archivo gestionado, incluidas las personalizaciones.
+  --check        Reporta versión de motor/assets y estado de packs sin escribir.
+  --json         Imprime salida estructurada.
+  --help         Muestra esta ayuda.`,
+    'upgrade.missingValue': 'Falta el valor para {option}',
+    'upgrade.unknownOption': 'Opción desconocida: {option}',
+    'upgrade.missingWorkspace': 'No existe el workspace: {root}',
+    'upgrade.packFailed': 'No se pudo refrescar el poder "{pack}": {error}',
+    'upgrade.engine': '[upgrade] Motor v{current} (el workspace se sincronizó antes con v{previous}).',
+    'upgrade.packs': '[upgrade] Refrescando {count} pack(s) de superpoderes instalado(s).',
+    'upgrade.summary': '[upgrade] {updated} archivo(s) actualizado(s), {unchanged} ya al día, {conflicts} conflicto(s).',
+    'upgrade.conflict': '[upgrade] Conflicto: {file} estaba personalizado y se conservó; la versión entrante se escribió en {copy}.',
+    'upgrade.neverSynced': 'nunca',
+    'upgrade.checkEngine': '[upgrade] Motor: v{engine}',
+    'upgrade.checkAssets': '[upgrade] Assets del workspace sincronizados por última vez con: v{assets}',
+    'upgrade.checkStale': '[upgrade] Estado: se recomienda actualizar. Ejecuta "brain upgrade".',
+    'upgrade.checkCurrent': '[upgrade] Estado: al día.',
 
   }
 }

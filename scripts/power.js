@@ -2,10 +2,10 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { installPower, listPowers } = require('./lib/powers')
+const { getPowerStatus, installPower, listPowers } = require('./lib/powers')
 const { t } = require('./lib/i18n')
 
-const COMMANDS = ['add', 'list']
+const COMMANDS = ['add', 'list', 'status']
 
 function fail(message) {
   console.error(`[power] ${message}`)
@@ -83,6 +83,52 @@ function listCommand(args) {
   }
 }
 
+function statusCommand(args) {
+  const status = getPowerStatus({ workspaceDir: args.root })
+
+  if (args.json) {
+    console.log(JSON.stringify(status, null, 2))
+    return
+  }
+
+  if (status.packs.length === 0) {
+    console.log(t('power.statusEmpty'))
+  } else {
+    console.log(t('power.statusHeader'))
+
+    for (const pack of status.packs) {
+      const parts = [
+        t('power.statusInstalled', {
+          installed: pack.installedVersion,
+          bundled: pack.missingPack ? t('power.statusUnavailable') : pack.bundledVersion
+        })
+      ]
+
+      if (pack.missingPack) parts.push(t('power.statusMissingPack'))
+      else if (pack.outdated) parts.push(t('power.statusOutdated'))
+      else parts.push(t('power.statusCurrent'))
+
+      if (pack.files.missing.length > 0) {
+        parts.push(t('power.statusFilesMissing', { count: pack.files.missing.length }))
+      }
+
+      if (pack.files.drifted.length > 0) {
+        parts.push(t('power.statusFilesDrifted', { count: pack.files.drifted.length }))
+      }
+
+      console.log(`  ${pack.name.padEnd(24)} ${parts.join(' · ')}`)
+    }
+  }
+
+  if (status.notInstalled.length > 0) {
+    console.log(t('power.statusNotInstalled', { packs: status.notInstalled.join(', ') }))
+  }
+
+  if (status.stale) {
+    console.log(t('power.statusUpgradeHint'))
+  }
+}
+
 function addCommand(args) {
   if (!args.pack) fail(t('power.missingPack'))
 
@@ -133,6 +179,7 @@ function main() {
   if (!fs.existsSync(args.root)) fail(t('power.missingWorkspace', { root: args.root }))
 
   if (args.command === 'list') listCommand(args)
+  else if (args.command === 'status') statusCommand(args)
   else addCommand(args)
 }
 
