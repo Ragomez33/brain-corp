@@ -200,6 +200,8 @@ The CLI always operates on the **current directory** (`process.cwd()`): it reads
 brain setup           # discover repos with gh api, multi-select and role assignment
 brain setup --manual  # skip GitHub and register by URL or local path
 brain init            # onboarding + session + agent launch
+brain init --upgrade  # same, and refresh drifted engine assets/packs
+brain init --no-upgrade  # same, but never prompt to refresh drifted assets
 brain hydrate         # clone missing sidecars and synchronize submodules
 brain agents:sync     # redeploy engine assets (--agent, --overwrite)
 brain reset --repo <id>   # clear active state of one repository
@@ -254,6 +256,8 @@ brain upgrade --force        # overwrite every managed file, including customiza
 ```
 
 `brain upgrade` uses `.brain/managed.json`, a local hash manifest of the files the engine deployed. If you edited an engine-managed file, the upgrade keeps your version and writes the incoming one next to it as `<file>.new`, so nothing is lost silently. `brain init` and `brain agents:sync` warn when the workspace assets were deployed by a different engine version.
+
+When `brain init` detects that drift, it offers to run `brain upgrade` right away (default: yes). Use `brain init --upgrade` to refresh without prompting (also works for a first refresh of a pre-manifest workspace) and `brain init --no-upgrade` to always skip the prompt.
 
 ### Pull requests
 

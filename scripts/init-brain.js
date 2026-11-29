@@ -21,6 +21,7 @@ const {
 } = require('./lib/system-map')
 const { runSetupWizard } = require('./setup-wizard')
 const { normalizeLanguage, resolveLanguage, setLanguage } = require('./lib/config')
+const { parseUpgradeFlag, upgradeMode } = require('./lib/init-upgrade')
 const { t } = require('./lib/i18n')
 
 // El workspace es siempre el directorio desde el que se invoca el CLI.
@@ -28,6 +29,7 @@ const ROOT_DIR = process.cwd()
 const CONFIG_PATH = path.join(ROOT_DIR, '.brainrc.json')
 const SYNC_PULL_PATH = path.join(__dirname, 'sync-pull.js')
 const WATCH_PATH = path.join(__dirname, 'watch-github.js')
+const UPGRADE_PATH = path.join(__dirname, 'upgrade.js')
 
 const AGENTS = [
   { value: 'opencode', label: 'opencode' },
@@ -350,6 +352,28 @@ function runSyncPull() {
   }
 }
 
+function runWorkspaceUpgrade(agent) {
+  console.log(`\n${t('init.upgradeRunning')}`)
+
+  const result = spawnSync(buildNodeCommand(UPGRADE_PATH, ['--agent', agent]), {
+    cwd: ROOT_DIR,
+    stdio: 'inherit',
+    shell: true
+  })
+
+  if (result.error) {
+    console.warn(t('init.upgradeFailed', { error: result.error.message }))
+    return false
+  }
+
+  if (result.status !== 0) {
+    console.warn(t('init.upgradeFailed', { error: `exit code ${result.status}` }))
+    return false
+  }
+
+  return true
+}
+
 function isProcessAlive(pid) {
   if (!Number.isInteger(Number(pid)) || Number(pid) <= 0) return false
 
@@ -644,13 +668,34 @@ async function main() {
     )
     console.log(t('init.assetsDeployed', { dir: ROOT_DIR }))
 
-    if (provisioned.upgradeRecommended) {
-      console.log(
-        t('init.upgradeRecommended', {
+    const upgradeHint = () =>
+      t('init.upgradeRecommended', {
+        previous: provisioned.previousEngineVersion,
+        current: provisioned.engineVersion
+      })
+
+    const mode = upgradeMode({
+      recommended: provisioned.upgradeRecommended,
+      flag: parseUpgradeFlag(),
+      interactive: isInteractiveTerminal()
+    })
+
+    if (mode === 'run') {
+      runWorkspaceUpgrade(config.defaultAgent)
+    } else if (mode === 'ask') {
+      const accepted = await confirm(
+        rl,
+        t('init.upgradePrompt', {
           previous: provisioned.previousEngineVersion,
           current: provisioned.engineVersion
-        })
+        }),
+        true
       )
+
+      if (accepted) runWorkspaceUpgrade(config.defaultAgent)
+      else console.log(upgradeHint())
+    } else if (provisioned.upgradeRecommended) {
+      console.log(upgradeHint())
     }
 
     await maybeStartWatcher(rl, config)
